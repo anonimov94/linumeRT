@@ -84,6 +84,13 @@ int lrt_zmap_cut(float *h, int32_t nx, int32_t ny, const double *xs, const doubl
 int lrt_relief_heights(const double *tris, size_t n_tris, const double *xy, size_t n_points,
                        double radius, double radius_sq, int32_t *work, double *out);
 
+/*
+ * Dlugosci odcinkow XYZ [mm]. Start/end to zwarte bufory float32 [count][3].
+ * Odejmowanie, suma kwadratow i wynik sa float64. Po EINVAL pomin bufor out,
+ * poniewaz moze zawierac wyniki poprzedzajace nieskonczony odcinek.
+ */
+int lrt_segment_lengths(const float *start, const float *end, size_t count, double *out);
+
 #ifdef __cplusplus
 }
 #endif

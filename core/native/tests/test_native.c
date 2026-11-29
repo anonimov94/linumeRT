@@ -155,6 +155,20 @@ static void test_zmap_above_material_and_invalid(void)
     LRT_CHECK(lrt_native_abi() == LRT_NATIVE_ABI);
 }
 
+static void test_segment_lengths(void)
+{
+    const float start[] = {0, 0, 0, -2, 3, 5, 1, 1, 1};
+    const float end[] = {3, 4, 12, -2, 3, 5, 1, 1, -3};
+    double lengths[3];
+    LRT_CHECK(lrt_segment_lengths(start, end, 3, lengths) == LRT_NATIVE_OK);
+    LRT_CHECK(lengths[0] == 13.0 && lengths[1] == 0.0 && lengths[2] == 4.0);
+    LRT_CHECK(lrt_segment_lengths(NULL, NULL, 0, NULL) == LRT_NATIVE_OK);
+    LRT_CHECK(lrt_segment_lengths(start, NULL, 3, lengths) == LRT_NATIVE_EINVAL);
+    LRT_CHECK(lrt_segment_lengths(start, end, SIZE_MAX, lengths) == LRT_NATIVE_EINVAL);
+    const float invalid[] = {INFINITY, 0, 0};
+    LRT_CHECK(lrt_segment_lengths(start, invalid, 1, lengths) == LRT_NATIVE_EINVAL);
+}
+
 int main(void)
 {
     LRT_RUN(test_relief_analytic_plane);
@@ -164,5 +178,6 @@ int main(void)
     LRT_RUN(test_zmap_ball_profile_and_bottom);
     LRT_RUN(test_zmap_parts_contact_before_cut);
     LRT_RUN(test_zmap_above_material_and_invalid);
+    LRT_RUN(test_segment_lengths);
     return lrt_summary();
 }

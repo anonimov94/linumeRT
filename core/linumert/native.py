@@ -90,6 +90,11 @@ def load_library(path: Path | str) -> ctypes.CDLL:
     lib.lrt_zmap_cut.restype = ctypes.c_int
     lib.lrt_relief_heights.argtypes = [vp, ctypes.c_size_t, vp, ctypes.c_size_t, d, d, vp, vp]
     lib.lrt_relief_heights.restype = ctypes.c_int
+    # Rozszerzenie ABI 1: starsza biblioteka nadal obsługuje materiał i STL.
+    segment_lengths = getattr(lib, "lrt_segment_lengths", None)
+    if segment_lengths is not None:
+        segment_lengths.argtypes = [vp, vp, ctypes.c_size_t, vp]
+        segment_lengths.restype = ctypes.c_int
     return lib
 
 
@@ -135,6 +140,27 @@ def _ptr(array: np.ndarray, dtype, writeable: bool = False) -> int:
         raise ValueError(f"tablica musi być ciągła {np.dtype(dtype).name}"
                          + (" i zapisywalna" if writeable else ""))
     return array.ctypes.data
+
+
+def segment_lengths(start: np.ndarray, end: np.ndarray) -> np.ndarray | None:
+    """Długości XYZ w mm lub None, gdy wejście wymaga ścieżki NumPy."""
+    if type(start) is not np.ndarray or type(end) is not np.ndarray:
+        return None
+    if start.ndim != 2 or start.shape[1] != 3 or start.shape != end.shape:
+        return None
+    if len(start) < 128:
+        return None
+    for points in (start, end):
+        if points.dtype != np.float32 or not points.flags.c_contiguous or not points.flags.aligned:
+            return None
+    lib = library()
+    calculate = getattr(lib, "lrt_segment_lengths", None)
+    if calculate is None:
+        return None
+    lengths = np.empty(len(start), dtype=np.float64)
+    if calculate(start.ctypes.data, end.ctypes.data, len(start), lengths.ctypes.data) != 0:
+        return None
+    return lengths
 
 
 def cutter_struct(kind: str, radius: float, corner: float, cone_tan: float) -> CCutter:

@@ -16,7 +16,7 @@ CFLAGS += $(SAN)
 LDLIBS += $(SAN)
 
 BUILD := build
-SRC := relief.c zmap.c
+SRC := relief.c zmap.c segment_lengths.c
 OBJ := $(SRC:%.c=$(BUILD)/%.o)
 PIC_OBJ := $(SRC:%.c=$(BUILD)/pic/%.o)
 

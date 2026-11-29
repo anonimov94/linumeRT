@@ -198,3 +198,28 @@ def test_incomplete_shared_library_falls_back_instead_of_crashing(lib, monkeypat
     monkeypatch.setenv("LINUMERT_NATIVE_LIB", str(incomplete))
     assert native.library() is None
     assert "lrt_zmap_cut" in native.reason()
+
+
+def test_move_lengths_with_native_library(lib):
+    from linumert_sim.path import MoveList
+
+    rng = np.random.default_rng(227)
+    start = rng.uniform(-800, 800, (2048, 3)).astype(np.float32)
+    end = rng.uniform(-800, 800, start.shape).astype(np.float32)
+    end[0] = start[0]
+    n = len(start)
+    moves = MoveList(start, end, np.arange(n), np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n))
+    with native.override(None):
+        expected = moves.lengths
+    with native.override(lib):
+        actual = native.segment_lengths(start, end)
+        assert actual is not None
+        np.testing.assert_array_equal(actual, expected)
+        np.testing.assert_array_equal(moves.lengths, expected)
+        noncontiguous = start[::2]
+        assert native.segment_lengths(noncontiguous, end[::2]) is None
+        assert native.segment_lengths(start.astype(np.float64), end) is None
+        assert native.segment_lengths(start[:0], end[:0]) is None
+        bad = start.copy()
+        bad[9, 0] = np.inf
+        assert native.segment_lengths(bad, end) is None
