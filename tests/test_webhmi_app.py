@@ -321,3 +321,44 @@ def test_webhmi_stop_while_pin_is_checked(gateway, tmp_path, monkeypatch):
             assert reply == {"type": "ack", "id": 12}
         finally:
             release.set()
+
+
+def test_webhmi_offset_commands_require_technologist(gateway, tmp_path, monkeypatch):
+    path = tmp_path / "access.sqlite"
+    store = AccessStore(path)
+    store.set_pin("technolog", "5029")
+    store.close()
+    dispatched = []
+
+    def capture(command, session="local"):
+        dispatched.append((command.cmd, session))
+
+    monkeypatch.setattr(gateway, "execute", capture)
+    client = TestClient(create_app(gateway, TOKEN, access_db=path), base_url=BASE)
+    zero = {"cmd": "work_zero", "axis": "X"}
+    probe = {"cmd": "probe", "axis": "Z", "direction": -1, "probe_distance": 1, "probe_value": 0}
+
+    def reply(ws, command):
+        ws.send_json({"id": 12, **command})
+        for _ in range(20):
+            message = ws.receive_json()
+            if message["type"] in ("ack", "error"):
+                assert message["id"] == 12
+                return message
+        pytest.fail("Brak odpowiedzi na polecenie offsetu")
+
+    for command in (zero, probe):
+        assert client.post("/api/command", headers=HEADERS, json=command).status_code == 403
+    with connect(client) as first, connect(client) as second:
+        hello(first)
+        hello(second)
+        for command in (zero, probe):
+            denied = reply(first, command)
+            assert denied["type"] == "error" and "technologa" in denied["message"]
+        assert role_command(first, {"cmd": "role_login", "role": "technolog",
+                                    "pin": "5029"}) == ("technolog", "ok")
+        assert reply(first, zero)["type"] == "ack"
+        assert reply(second, probe)["type"] == "error"
+        assert role_command(first, {"cmd": "role_logout"}) == ("operator", "ok")
+        assert reply(first, zero)["type"] == "error"
+    assert [command for command, _ in dispatched] == ["work_zero"]

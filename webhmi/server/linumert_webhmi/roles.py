@@ -9,7 +9,22 @@ from contextlib import closing
 from pathlib import Path
 from threading import Lock
 
-from linumert.access import PIN_MAX, PIN_MIN, ROLES, AccessError, AccessStore, Session
+from linumert.access import (
+    PIN_MAX,
+    PIN_MIN,
+    ROLES,
+    AccessError,
+    AccessStore,
+    Session,
+    rank,
+    required_role,
+)
+
+OFFSET_ROLE_REQUIRED = "Zmiana offsetu detalu wymaga roli technologa."
+
+
+def offset_role_required(command: str, role: str) -> bool:
+    return command in ("work_zero", "probe") and rank(role) < rank(required_role("offsets.edit"))
 
 
 class WebRoles:

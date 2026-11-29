@@ -56,7 +56,13 @@ function banner(pl, en = pl) {
 function age() { return receivedAt ? Math.max(0, Date.now() - receivedAt) : Infinity; }
 function fresh() { return connection.ready() && age() <= FRESH_MS; }
 function rights() {
-  return allowed(state, { connected: connection.ready(), fresh: fresh() }, language.text);
+  const rules = allowed(state, { connected: connection.ready(), fresh: fresh() }, language.text);
+  if (accessRole === "operator" || rolePending) {
+    const reason = language.text("Zmiana offsetu detalu wymaga roli technologa.",
+      "Changing the work offset requires the technologist role.");
+    rules.work_zero = rules.probe = { ok: false, reason };
+  }
+  return rules;
 }
 function access(key) {
   return rights()[key] ?? { ok: false, reason: language.text("Polecenie nieobsługiwane", "Unsupported command") };
@@ -226,8 +232,10 @@ function changeRole(command) {
     accessRole = reply.role;
     accessResult = Object.hasOwn(roleResults, reply.code) ? reply.code : "unavailable";
     renderRole();
+    updateControls();
   }) !== null;
   renderRole();
+  updateControls();
 }
 
 $("roleForm").addEventListener("submit", (event) => {

@@ -391,9 +391,13 @@ try {
   await rolePage.locator("#connect").click();
   const roleStatus = rolePage.locator("#roleStatus");
   await roleStatus.getByText("Rola karty: Operator", { exact: true }).waitFor();
+  const workZero = rolePage.locator('[data-cmd="work_zero"][data-axis="X"]');
+  assert.equal(await workZero.isEnabled(), false);
+  assert.match(await workZero.getAttribute("title"), /wymaga roli technologa/);
   await rolePage.locator("#rolePin").fill("5029");
   await rolePage.locator("#roleLogin").click();
   await roleStatus.getByText("Rola karty: Technolog", { exact: true }).waitFor();
+  assert.doesNotMatch(await workZero.getAttribute("title") ?? "", /wymaga roli technologa/);
   assert.equal(await rolePage.locator("#rolePin").inputValue(), "");
   await rolePage.locator("#operatorLanguage").selectOption("en");
   await roleStatus.getByText("Tab role: Technologist", { exact: true }).waitFor();

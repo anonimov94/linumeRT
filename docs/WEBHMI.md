@@ -36,8 +36,11 @@ Wylogowanie lub ponowne połączenie przywraca rolę operatora. Licznik błędó
 wspólny dla bramy i zachowuje stan między połączeniami. Zdarzenia logowania i wylogowania
 zapisują się w tej samej bazie SQLite. Widok raportów offline nie udostępnia logowania rolą.
 
-Ten etap sesji 036 udostępnia zmianę roli w karcie. Egzekwowanie uprawnień podczas
-edycji narzędzi, offsetów i konfiguracji pozostaje do wdrożenia.
+Z aktywnym `--access-db` przyciski zerowania detalu i sondowania wymagają roli
+technologa lub serwisu. Brama sprawdza rolę połączenia przed obsługą tych dwóch
+poleceń. REST odrzuca je w tym trybie, bo nie ma sesji z rolą.
+Zakres sesji 036 obejmuje jeszcze politykę dla MDI i plików NC, edycję narzędzi
+i konfigurację.
 
 ## Układ i kontrakt
 - Pakiet `linumert_webhmi` w `webhmi/server/linumert_webhmi/`, proces osobny, poza RT.

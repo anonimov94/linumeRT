@@ -33,7 +33,7 @@ from pydantic import ValidationError
 from .backend import CommandError
 from .gateway import Gateway
 from .jobs import register_jobs
-from .roles import WebRoles
+from .roles import OFFSET_ROLE_REQUIRED, WebRoles, offset_role_required
 from .schema import SCHEMA_VERSION, Command
 
 PUSH_HZ = 30.0
@@ -116,6 +116,8 @@ def create_app(gateway: Gateway, token: str, extra_hosts: tuple[str, ...] = (), 
     @app.post("/api/command")
     def post_command(request: Request, command: Command) -> dict:
         need_token(request)
+        if roles is not None and offset_role_required(command.cmd, "operator"):
+            raise HTTPException(403, OFFSET_ROLE_REQUIRED)
         try:
             gateway.execute(command)
         except CommandError as error:
@@ -244,6 +246,9 @@ async def _serve(socket: WebSocket, gateway: Gateway, session: str,
                         role_task = asyncio.create_task(change_role(roles, msg_id, data))
                     continue
                 command = Command.model_validate(data)
+                active_role = "operator" if role_task is not None and not role_task.done() else role
+                if roles is not None and offset_role_required(command.cmd, active_role):
+                    raise CommandError(OFFSET_ROLE_REQUIRED)
                 await asyncio.to_thread(gateway.execute, command, session)
                 await socket.send_json({"type": "ack", "id": msg_id})
             except (ValueError, ValidationError) as error:
