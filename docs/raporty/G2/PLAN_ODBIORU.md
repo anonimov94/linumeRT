@@ -19,6 +19,24 @@ Dowody odbioru zapisujemy w [raporcie G2](../G2.md).
 
 Prace nad MPG [PR #237](https://github.com/anonimov94/linumeRT/pull/237).
 
+### Ręczna próba klawiatury na docelowym pulpicie
+
+Podłącz pulpit do WebHMI uruchomionego z LinuxCNC i Plant. Zapisz
+SHA, rozdzielczość, skalę ekranu i wersję przeglądarki. Połącz,
+włącz maszynę, wykonaj bazowanie i poczekaj, aż DRO pokaże aktualną telemetrię.
+
+| Próba | Czynność na pulpicie | Wynik do zapisania |
+|---|---|---|
+| MDI | Przejdź klawiszem Tab do pola MDI, wpisz `G21 G90` i zatwierdź Enterem. | Pole przyjmuje tekst, a brama potwierdza polecenie. Pozycje osi pozostają stałe. |
+| JOG przyrostowy | Wróć do trybu ręcznego, wybierz krok 1 mm, ustaw fokus na przycisku JOG Y+ i naciśnij Spację. Powtórz na JOG Y− klawiszem Enter. | Każde naciśnięcie wykonuje jeden krok. Zapisz pozycje przed ruchem i po zatrzymaniu. |
+| Zatrzymanie po zmianie fokusu | W JOG ciągłym przytrzymaj klawisz na przycisku osi do chwili rozpoczęcia ruchu. Przenieś fokus klawiszem Tab i zwolnij klawisz JOG po zatrzymaniu. | Ruch zostaje zatrzymany po utracie fokusu. |
+| Zablokowany JOG | Przejdź do MDI i spróbuj wybrać przycisk JOG klawiszem Tab. | Przycisk jest zablokowany, pozycje osi pozostają stałe. |
+
+Zapisz PASS/FAIL dla każdego wiersza w [raporcie G2](../G2.md).
+Przy FAIL dodaj zrzut z widocznym stanem DRO i opis klawiszy użytych w próbie.
+Osobno dołącz [ocenę ekranów](../../prawne/PRZEGLAD_PODOBIENSTWA_v0.1.md)
+od osoby spoza projektu.
+
 ## G3–G6 — odbiór kolejnych prototypów
 
 | Bramka | Wynik do uzyskania |
