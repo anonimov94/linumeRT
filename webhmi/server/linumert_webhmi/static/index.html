@@ -27,7 +27,7 @@ Incremental jog: Model-Author: Codex
         <label for="operatorLanguage">Język / Language</label>
         <select id="operatorLanguage">
           <option value="pl" lang="pl">Polski</option>
-          <option value="en" lang="en">English (main controls)</option>
+          <option value="en" lang="en">English (selected views)</option>
         </select>
         <a class="job-link" href="#jobPanel" data-en="CAM job">Zadanie CAM</a>
         <span id="connectionStatus" class="status-tag offline" role="status">ROZŁĄCZONO</span>
@@ -193,11 +193,11 @@ Incremental jog: Model-Author: Codex
           <dl class="job-checks" id="jobInstanceChecks"></dl>
         </div>
         <div class="job-result" id="jobReportView">
-          <h3>Raport wykonania</h3>
+          <h3 data-en="Execution report">Raport wykonania</h3>
           <p class="job-hint" id="jobReportIdentity">Wybierz zapisany raport JSON lub zakończ przebieg zadania.</p>
-          <button id="jobRunReport" type="button" disabled>Raport bieżącego przebiegu</button>
-          <button id="jobRunReportDownload" type="button" disabled>Pobierz raport JSON</button>
-          <label class="job-hint">Otwórz zapisany raport JSON
+          <button id="jobRunReport" type="button" disabled data-en="Current run report">Raport bieżącego przebiegu</button>
+          <button id="jobRunReportDownload" type="button" disabled data-en="Download report JSON">Pobierz raport JSON</button>
+          <label class="job-hint" data-en="Open a saved report JSON">Otwórz zapisany raport JSON
             <input id="jobReportFile" type="file" accept=".json,application/json" disabled>
           </label>
           <p class="job-hint" id="jobRunReportStatus" role="status"></p>
@@ -205,19 +205,19 @@ Incremental jog: Model-Author: Codex
           <p class="job-hint" id="jobReportJointStatus"></p>
           <p class="job-hint" id="jobReportTiming"></p>
           <div id="jobReportPlots" hidden>
-            <label class="job-hint">Oś wykresu <select id="jobReportAxis"><option>X</option><option>Y</option><option>Z</option></select></label>
+            <label class="job-hint" data-en="Plot axis ">Oś wykresu <select id="jobReportAxis"><option>X</option><option>Y</option><option>Z</option></select></label>
             <p class="job-hint" id="jobReportQuality"></p>
             <div class="report-plots">
-              <figure><figcaption>Pozycja [mm] · <span class="report-commanded">zadana</span> / <span class="report-actual">rzeczywista</span></figcaption>
+              <figure><figcaption data-en="Position [mm] · ">Pozycja [mm] · <span class="report-commanded" data-en="commanded">zadana</span> / <span class="report-actual" data-en="actual">rzeczywista</span></figcaption>
                 <svg id="jobPositionPlot" viewBox="0 0 800 230" role="img" aria-label="Pozycja zadana i rzeczywista w czasie"></svg></figure>
-              <figure><figcaption>Błąd zadana − rzeczywista [mm]</figcaption>
+              <figure><figcaption data-en="Commanded minus actual position [mm]">Błąd zadana − rzeczywista [mm]</figcaption>
                 <svg id="jobErrorPlot" viewBox="0 0 800 230" role="img" aria-label="Różnica pozycji NML w czasie"></svg></figure>
             </div>
             <p class="job-hint" id="jobReportPeak"></p>
           </div>
-          <details><summary>Alarmy i komunikaty przebiegu</summary><ol id="jobReportAlarms" class="job-hint"></ol></details>
-          <details><summary>Kontrole przed wykonaniem i integralność raportu</summary>
-            <p class="job-hint">Archiwalny wynik weryfikacji przed Start. Wynik przebiegu znajduje się powyżej.</p>
+          <details><summary data-en="Run alarms and messages">Alarmy i komunikaty przebiegu</summary><ol id="jobReportAlarms" class="job-hint"></ol></details>
+          <details><summary data-en="Pre-run checks and report integrity">Kontrole przed wykonaniem i integralność raportu</summary>
+            <p class="job-hint" data-en="Archived pre-run verification. The run outcome is shown above.">Archiwalny wynik weryfikacji przed Start. Wynik przebiegu znajduje się powyżej.</p>
             <dl id="jobReportChecks" class="job-checks"></dl><p id="jobReportHash" class="job-hint"></p>
           </details>
         </div>
