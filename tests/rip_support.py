@@ -10,9 +10,9 @@ import contextlib
 import os
 import shutil
 import signal
-import socket
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -144,31 +144,36 @@ def installed_modules(root: Path, work: Path, comps: tuple[str, ...]) -> Iterato
 
 @contextlib.contextmanager
 def plant_server(machine_or_plant: Path, port: int, *extra: str) -> Iterator[subprocess.Popen]:
-    """Serwer Plant (lockstep) na localhost; gotowy, gdy port UDP jest zajęty."""
+    """Uruchom Plant (lockstep) na localhost i czekaj na potwierdzenie od procesu."""
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(
         [str(ROOT / "core"), str(ROOT / "plant" / "server"), os.environ.get("PYTHONPATH", "")])}
     target = (["--plant", str(machine_or_plant)] if machine_or_plant.name == "plant.yaml"
               else [str(machine_or_plant)])
-    proc = subprocess.Popen([sys.executable, "-m", "linumert_plant", "serve", *target,
-                             "--lockstep", "--port", str(port), *extra], env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    try:
-        deadline = time.monotonic() + 20
-        while time.monotonic() < deadline:
-            probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            try:
-                probe.bind(("127.0.0.1", port))
-            except OSError:
-                break
-            finally:
-                probe.close()
-            if proc.poll() is not None:
-                pytest.fail(proc.stdout.read())
-            time.sleep(0.1)
-        yield proc
-    finally:
-        proc.terminate()
+    with tempfile.TemporaryDirectory(prefix="linumert-plant-ready-") as directory:
+        ready_file = Path(directory) / "ready"
+        proc = subprocess.Popen([sys.executable, "-m", "linumert_plant", "serve", *target,
+                                 "--lockstep", "--port", str(port), "--ready-file", str(ready_file),
+                                 *extra], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True)
         try:
-            proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                if proc.poll() is not None:
+                    log = proc.stdout.read() if proc.stdout else ""
+                    pytest.fail(
+                        f"Plant zakończył się przed gotowością (kod {proc.returncode}): {log}"
+                    )
+                if ready_file.is_file():
+                    break
+                time.sleep(0.1)
+            else:
+                pytest.fail(f"Plant nie zgłosił gotowości na porcie UDP {port} w ciągu 20 s")
+            yield proc
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=10)
