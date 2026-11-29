@@ -362,3 +362,17 @@ def test_webhmi_offset_commands_require_technologist(gateway, tmp_path, monkeypa
         assert role_command(first, {"cmd": "role_logout"}) == ("operator", "ok")
         assert reply(first, zero)["type"] == "error"
     assert [command for command, _ in dispatched] == ["work_zero"]
+
+
+def test_webhmi_logout_drops_role_if_audit_is_unavailable(gateway, tmp_path):
+    path = tmp_path / "access.sqlite"
+    store = AccessStore(path)
+    store.set_pin("technolog", "5029")
+    store.close()
+    client = TestClient(create_app(gateway, TOKEN, access_db=path), base_url=BASE)
+    with connect(client) as ws:
+        hello(ws)
+        assert role_command(ws, {"cmd": "role_login", "role": "technolog",
+                                 "pin": "5029"}) == ("technolog", "ok")
+        path.rename(tmp_path / "access.offline")
+        assert role_command(ws, {"cmd": "role_logout"}) == ("operator", "unavailable")
