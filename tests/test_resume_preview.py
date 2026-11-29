@@ -42,11 +42,19 @@ def test_helix_is_continuous_tangent_and_overlaps_across_segments(side):
     ([(0, 0, 0), (5, 0, -1)], ResumeSettings()),
     ([(0, 0, 0), (5, 0, 0)], ResumeSettings(pitch=0)),
     ([(0, 0, 0), (5, 0, 0)], ResumeSettings(pitch=0.000001)),
+    ([(0, 0, 0), (5, 0, 0)], ResumeSettings(pitch=math.ulp(0.0))),
+    ([(0, 0, 0), (5, 0, 0)], ResumeSettings(clearance=0)),
+    ([(0, 0, 0), (5, 0, 0)], ResumeSettings(clearance=-1)),
     ([(0, 0, 0), (math.nan, 0, 0)], ResumeSettings()),
 ])
 def test_refuse_missing_or_unsupported_geometry(path, settings):
     with pytest.raises(ResumeRefused):
         plan_reentry(path, 8, 0, settings)
+
+
+def test_refuse_when_clearance_cannot_be_represented():
+    with pytest.raises(ResumeRefused, match="wysokości startu helisy"):
+        plan_reentry([(0, 0, -2), (5, 0, -2)], 8, 1e308)
 
 
 def _engine():
