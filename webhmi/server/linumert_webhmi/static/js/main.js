@@ -309,7 +309,7 @@ jog = createJog({
   onEvent(level, source, text) { journal.add(level, source, text); },
   onChange() { updateControls(); },
 });
-dro = createDRO(jog, () => jog.stop("Zmiana konfiguracji osi"));
+dro = createDRO(jog, () => jog.stop("Zmiana konfiguracji osi"), language);
 
 const mdiHint = document.createElement("span");
 mdiHint.className = "interlock-reason";

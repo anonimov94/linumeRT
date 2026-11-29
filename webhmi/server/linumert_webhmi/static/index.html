@@ -60,6 +60,12 @@ Incremental jog: Model-Author: Codex
       <section class="panel readout" aria-labelledby="droTitle">
         <div class="panel-heading">
           <div><div class="eyebrow" data-en="01 / COORDINATE SYSTEM">01 / UKŁAD WSPÓŁRZĘDNYCH</div><h2 id="droTitle" data-en="Axis positions ">Pozycje osi <span id="workOffset">—</span></h2></div>
+          <label for="droUnits" data-en="Linear readout units ">Jednostka liniowa odczytu </label>
+          <select id="droUnits">
+            <option value="mm">mm</option>
+            <option value="in" data-en="in">cal</option>
+          </select>
+          <span id="droLinearUnit" class="small-tag">mm</span>
           <span class="small-tag" id="homingStatus">BAZOWANIE: —</span>
           <span class="small-tag stale-label" id="freshnessStatus" role="status">NIEAKTUALNE — BRAK POŁĄCZENIA</span>
         </div>
@@ -67,11 +73,12 @@ Incremental jog: Model-Author: Codex
           <table class="axis-table">
             <thead>
               <tr>
-                <th>Oś</th><th>Pozycja robocza</th><th>Pozycja maszyny</th>
-                <th>Referencja</th><th>Limit</th><th title="Błąd nadążania">FERR</th><th colspan="2">JOG ±</th>
+                <th data-en="Axis">Oś</th><th data-en="Work position">Pozycja robocza</th>
+                <th data-en="Machine position">Pozycja maszyny</th>
+                <th data-en="Reference">Referencja</th><th>Limit</th><th>FERR</th><th colspan="2">JOG ±</th>
               </tr>
             </thead>
-            <tbody id="axisRows"><tr><td colspan="8" class="empty">Oczekiwanie na dane osi…</td></tr></tbody>
+            <tbody id="axisRows"><tr><td colspan="8" class="empty" data-en="Waiting for axis data…">Oczekiwanie na dane osi…</td></tr></tbody>
           </table>
         </div>
         <div class="jog-controls">
