@@ -98,7 +98,13 @@ export function createConnection(handlers) {
           startAlive(next);
           publish("ONLINE", "ONLINE", true);
         }
-        handlers.onState(data.state, data.version);
+        handlers.onState(data.state, data.version, data.access);
+        return;
+      }
+      if (data.type === "role") {
+        const entry = pending.get(data.id);
+        pending.delete(data.id);
+        entry?.onReply?.(data);
         return;
       }
       if (data.type === "ack" || data.type === "error") {

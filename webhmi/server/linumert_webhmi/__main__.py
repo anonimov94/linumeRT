@@ -44,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--token", default=os.environ.get("LINUMERT_WEBHMI_TOKEN"))
+    parser.add_argument("--access-db", type=Path, help="baza SQLite PIN-ów i audytu WebHMI")
     parser.add_argument("--allow-remote", action="store_true",
                         help="pozwól na adres inny niż loopback (tylko zaufana sieć)")
     parser.add_argument("--programs", type=Path, default=None,
@@ -67,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.report:
         if any((args.hal, args.postgui, args.manual_toolchange, args.instance, args.ini,
                 args.programs, args.job_sources, args.job_machine, args.job_tools, args.jobs_dir,
-                args.drive_library)):
+                args.drive_library, args.access_db)):
             print("Odmowa: przegląd raportu nie przyjmuje opcji sterowania.", file=sys.stderr)
             return 2
         from linumert.programs import job_report
@@ -115,6 +116,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.host not in ("127.0.0.1", "localhost", "::1") and not args.allow_remote:
         print("Odmowa: adres inny niż loopback wymaga --allow-remote.", file=sys.stderr)
         return 2
+    if args.access_db is not None and (
+        not args.access_db.is_file() or args.host not in ("127.0.0.1", "localhost", "::1")
+    ):
+        print("Odmowa: --access-db wymaga istniejącej bazy i adresu loopback.", file=sys.stderr)
+        return 2
     try:
         import uvicorn
     except ImportError:
@@ -144,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     gateway = Gateway(backend, hal_pins=pins, instance=instance)
     gateway.start()
     extra = (args.host,) if args.allow_remote else ()
-    app = create_app(gateway, token, extra_hosts=extra, jobs=jobs)
+    app = create_app(gateway, token, extra_hosts=extra, jobs=jobs, access_db=args.access_db)
     print(f"web-hmi: http://{args.host}:{args.port}/  token: {token}")
     try:
         uvicorn.run(app, host=args.host, port=args.port, log_level="warning",

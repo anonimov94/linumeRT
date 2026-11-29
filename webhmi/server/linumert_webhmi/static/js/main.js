@@ -198,6 +198,46 @@ function execute(command) {
     send(command);
   }
 }
+let accessRole = null;
+let accessResult = "ok";
+let rolePending = false;
+const roleNames = { operator: ["Operator", "Operator"],
+  technolog: ["Technolog", "Technologist"], serwis: ["Serwis", "Service"] };
+const roleResults = {
+  ok: ["", ""], denied: [" · Odmowa logowania", " · Sign-in denied"],
+  busy: [" · Weryfikacja PIN jest zajęta", " · PIN verification is busy"],
+  unavailable: [" · Baza PIN niedostępna", " · PIN database unavailable"],
+};
+
+function renderRole() {
+  $("roleForm").hidden = !Object.hasOwn(roleNames, accessRole);
+  if ($("roleForm").hidden) return;
+  const [pl, en] = roleNames[accessRole];
+  const [resultPl, resultEn] = roleResults[accessResult];
+  language.render($("roleStatus"), "Rola karty: " + pl + resultPl, "Tab role: " + en + resultEn);
+  $("roleLogin").disabled = rolePending;
+  $("roleLogout").disabled = rolePending || accessRole === "operator";
+}
+
+function changeRole(command) {
+  if (rolePending || $("roleForm").hidden) return;
+  rolePending = connection.send(command, (reply) => {
+    rolePending = false;
+    accessRole = reply.role;
+    accessResult = Object.hasOwn(roleResults, reply.code) ? reply.code : "unavailable";
+    renderRole();
+  }) !== null;
+  renderRole();
+}
+
+$("roleForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const pin = $("rolePin").value;
+  $("rolePin").value = "";
+  changeRole({ cmd: "role_login", role: $("roleSelect").value, pin });
+});
+$("roleLogout").addEventListener("click", () => changeRole({ cmd: "role_logout" }));
+
 const connection = createConnection({
   onStatus(text, online, english) {
     jobs?.setOnline(online);
@@ -211,7 +251,9 @@ const connection = createConnection({
     }
     updateControls();
   },
-  onState(next, nextVersion) {
+  onState(next, nextVersion, access) {
+    accessRole = access?.role ?? null;
+    renderRole();
     if (!next.read_only) journal.appendAll(diffState(state, next));
     state = next;
     receivedAt = Date.now();
@@ -263,6 +305,11 @@ const connection = createConnection({
     updateControls();
   },
   onDisconnect(message) {
+    accessRole = null;
+    accessResult = "ok";
+    rolePending = false;
+    $("rolePin").value = "";
+    renderRole();
     journal.add("warn", "ŁĄCZE", "Rozłączono: " + message);
     telemetryWasFresh = false;
     receivedAt = 0;
@@ -416,6 +463,7 @@ $("operatorLanguage").addEventListener("change", () => {
   if (!state?.read_only) renderAlarms(state?.alarms);
   journal.refreshLanguage();
   jobs.refreshReportLanguage();
+  renderRole();
   language.render($("connectionStatus"), ...linkText);
   language.render($("banner"), ...bannerText);
   updateControls();

@@ -27,6 +27,18 @@ python -m linumert_webhmi --linuxcnc      # działający LinuxCNC (RIP), moduł 
 Adres domyślny `127.0.0.1:8765`. Token wypisywany przy starcie (albo `--token` /
 `LINUMERT_WEBHMI_TOKEN`, min. 16 znaków). Adres inny niż loopback tylko z `--allow-remote`.
 
+## Role w WebHMI
+
+Ustaw PIN poleceniem `python -m linumert.access set-pin --db access.sqlite --role technolog`
+lub użyj roli `serwis`. Uruchom bramę z `--access-db access.sqlite` na adresie lokalnym.
+Po uwierzytelnieniu tokenem formularz pokazuje rolę bieżącej karty i przyjmuje PIN.
+Wylogowanie lub ponowne połączenie przywraca rolę operatora. Licznik błędów PIN jest
+wspólny dla bramy i zachowuje stan między połączeniami. Zdarzenia logowania i wylogowania
+zapisują się w tej samej bazie SQLite. Widok raportów offline nie udostępnia logowania rolą.
+
+Ten etap sesji 036 udostępnia zmianę roli w karcie. Egzekwowanie uprawnień podczas
+edycji narzędzi, offsetów i konfiguracji pozostaje do wdrożenia.
+
 ## Układ i kontrakt
 - Pakiet `linumert_webhmi` w `webhmi/server/linumert_webhmi/`, proces osobny, poza RT.
 - `backend.py`: `FakeBackend` (atrapa `linumert.cnc.FakeMachine`) i `LinuxCNCBackend`

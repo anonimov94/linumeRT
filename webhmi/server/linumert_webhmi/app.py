@@ -33,6 +33,7 @@ from pydantic import ValidationError
 from .backend import CommandError
 from .gateway import Gateway
 from .jobs import register_jobs
+from .roles import WebRoles
 from .schema import SCHEMA_VERSION, Command
 
 PUSH_HZ = 30.0
@@ -51,7 +52,7 @@ def _host_only(value: str) -> str:
 
 
 def create_app(gateway: Gateway, token: str, extra_hosts: tuple[str, ...] = (), *,
-               jobs: JobService | None = None) -> FastAPI:
+               jobs: JobService | None = None, access_db: Path | None = None) -> FastAPI:
     if len(token) < 16:
         raise ValueError("token bramy: co najmniej 16 znaków")
     allowed_hosts = set(LOOPBACK_HOSTS) | set(extra_hosts)
@@ -66,6 +67,7 @@ def create_app(gateway: Gateway, token: str, extra_hosts: tuple[str, ...] = (), 
         return response
     app.state.gateway = gateway
     sockets = {"count": 0, "pending": 0}
+    roles = WebRoles(access_db) if access_db is not None else None
 
     def token_ok(candidate: object) -> bool:
         return isinstance(candidate, str) and hmac.compare_digest(
@@ -169,7 +171,7 @@ def create_app(gateway: Gateway, token: str, extra_hosts: tuple[str, ...] = (), 
         session = secrets.token_hex(8)
         gateway.client_connected(session)
         try:
-            await _serve(socket, gateway, session)
+            await _serve(socket, gateway, session, roles)
         except WebSocketDisconnect:
             pass
         finally:
@@ -188,7 +190,22 @@ async def _close(socket: WebSocket, code: int) -> None:
         pass
 
 
-async def _serve(socket: WebSocket, gateway: Gateway, session: str) -> None:
+async def _serve(socket: WebSocket, gateway: Gateway, session: str,
+                 roles: WebRoles | None) -> None:
+    role = "operator"
+    role_task = None
+
+    async def reply_role(msg_id, code: str) -> None:
+        await socket.send_json({"type": "role", "id": msg_id, "role": role, "code": code})
+
+    async def change_role(access: WebRoles, msg_id, request: dict) -> None:
+        nonlocal role
+        role, code = await asyncio.to_thread(access.change, role, request)
+        try:
+            await reply_role(msg_id, code)
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+
     async def pusher() -> None:
         sent, last = -1, 0.0
         loop = asyncio.get_running_loop()
@@ -196,7 +213,10 @@ async def _serve(socket: WebSocket, gateway: Gateway, session: str) -> None:
             version, state = gateway.snapshot()
             now = loop.time()
             if version != sent or now - last >= KEEPALIVE_S:
-                await socket.send_json({"type": "state", "version": version, "state": state})
+                message = {"type": "state", "version": version, "state": state}
+                if roles is not None and not state.get("read_only"):
+                    message["access"] = {"role": role}
+                await socket.send_json(message)
                 sent, last = version, now
             await asyncio.sleep(1.0 / PUSH_HZ)
 
@@ -214,6 +234,15 @@ async def _serve(socket: WebSocket, gateway: Gateway, session: str) -> None:
                     gateway.touch(session)
                     continue
                 msg_id = data.get("id") if isinstance(data, dict) else None
+                if (isinstance(data, dict) and
+                        data.get("cmd") in ("role_login", "role_logout")):
+                    if roles is None or gateway.snapshot()[1].get("read_only"):
+                        await reply_role(msg_id, "unavailable")
+                    elif role_task is not None and not role_task.done():
+                        await reply_role(msg_id, "busy")
+                    else:
+                        role_task = asyncio.create_task(change_role(roles, msg_id, data))
+                    continue
                 command = Command.model_validate(data)
                 await asyncio.to_thread(gateway.execute, command, session)
                 await socket.send_json({"type": "ack", "id": msg_id})
@@ -227,3 +256,5 @@ async def _serve(socket: WebSocket, gateway: Gateway, session: str) -> None:
                                         "message": "błąd wewnętrzny bramy"})
     finally:
         task.cancel()
+        if role_task is not None:
+            role_task.cancel()
