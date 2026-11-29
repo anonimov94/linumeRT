@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from linumert import native
 from linumert.programs.linuxcnc_check import InterpreterUnavailable, run_parse_worker
 from linumert.programs.toolpath import preview_words
 
@@ -64,6 +65,9 @@ class MoveList:
 
     @property
     def lengths(self) -> np.ndarray:
+        lengths = native.segment_lengths(self.start, self.end)
+        if lengths is not None:
+            return lengths
         return np.linalg.norm(self.end.astype(float) - self.start.astype(float), axis=1)
 
     def length(self, kind: int | None = None) -> float:
