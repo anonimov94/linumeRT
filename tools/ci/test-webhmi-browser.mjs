@@ -4,6 +4,7 @@ Model-Author: Codex
 */
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
@@ -331,7 +332,8 @@ try {
   await offlineWarning.waitFor();
 
   const report = page.locator("#jobReportView");
-  const savedReport = new URL("../../docs/raporty/vertical/run-report-full-raw-ferr-20261108.json", import.meta.url);
+  const savedReport = resolve(process.env.GITHUB_WORKSPACE ?? process.cwd(),
+    "docs/raporty/vertical/run-report-full-raw-ferr-20261108.json");
   await report.locator("#jobReportFile").setInputFiles({
     name: "run-report.json", mimeType: "application/json", buffer: await readFile(savedReport),
   });
