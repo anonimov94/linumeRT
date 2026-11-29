@@ -2197,3 +2197,9 @@ Model-Author: Codex. PR246 scalony jako e9f3533; PR247 zawiera raport i materia�
 Chrome/Plant dla da65a44 PASS. Powtórka RIP dla 8c0ad7d: 13/13 operator, 263 RIP, 12 Beta.
 Pierwsza próba wejść MPG zatrzymała się na połączeniu z Plant. Przyczyna pozostaje nieustalona.
 Dalej rozliczenie kryteriów 028–037 i niezależny przegląd ekranów. NIEZWERYFIKOWANE NA SPRZĘCIE.
+
+## 037 — PL/EN raportu i rozliczenie G2 · 2026-11-29 · Codex
+- Model-Author: Codex. #254 na main po CI, Chrome/Plant i RIP dla 24437c3.
+- #255: raport PL/EN, próba lokalna z osią Y i eksportem bajt w bajt PASS. Odbiór Chrome w kontrolach PR.
+- Macierz ról wspólnego rdzenia PASS. Przegląd bramy potwierdził, że odbiór ról WebHMI jest otwarty.
+- Pozostają uprawnienia WebHMI, odbiór startu od linii, docelowego pulpitu i niezależny przegląd ekranów.
