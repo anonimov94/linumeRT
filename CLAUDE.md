@@ -91,6 +91,18 @@ Nie zastępuje potwierdzenia dokładności sprzętu ani wymagań granic/kolizji/
 - `tools/check_requirements.py` (od sesji 024) musi przechodzić; sesja, która usuwa pokrycie wymagania, jest niezakończona.
 - Wirtualny napęd to zawsze instancja szablonu z `core/linumert/machine/drives/templates/`; wirtualna obrabiarka powstaje wyłącznie z `machine.yaml` (jedno źródło prawdy).
 
+## 5b. Wydajność i wybór języka
+
+- Preferuj C11 dla nowych funkcji obliczeniowych rdzenia, pętli przetwarzania danych i kodu,
+  który istotnie wpływa na czas reakcji, użycie CPU lub pamięci. Rozszerzaj istniejący
+  `core/native/` i jego wiązanie `linumert.native`. Dynamikę Plant rozwijaj w `plant/core/`.
+- Używaj prostego, jawnego API i przekazuj bufory w porcjach. Wybieraj prostsze rozwiązanie,
+  gdy koszt dodatkowej granicy między językami przewyższa korzyść. Python obsługuje
+  orkiestrację, konfigurację i API. WebHMI zachowuje HTML/CSS i JavaScript w przeglądarce.
+- Przy przenoszeniu działającego algorytmu porównaj wyniki i pomiary na tych samych danych.
+  Dobierz miary do funkcji, np. czas, CPU, pamięć lub rozrzut opóźnień. Zachowaj precyzję
+  i kontrakty interfejsu. LinuxCNC pozostaje interpreterem G-code i planerem ruchu.
+
 ## 6. Bezpieczeństwo
 - Ekran nie jest funkcją bezpieczeństwa. E-STOP i STO to obwód sprzętowy, podłączony fizycznie do HAL i
   nadrzędny wobec ekranu.
