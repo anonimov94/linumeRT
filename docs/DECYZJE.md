@@ -676,3 +676,17 @@ w Pythonie: materiał symulacji (`StockMap.cut`, 0,2–4 s na program) i płasko
   w `toolpath.py` (ok. 0,6 s na 32 tys. linii) czekają na scalenie PR #212, który zmienia te pliki;
   `gcode.parse` to LinuxCNC; brama WebHMI (43 µs/obieg) i ramka Plant (113 µs) mieszczą się w
   budżecie. Właściciel może wybrać inaczej. NIEZWERYFIKOWANE NA SPRZĘCIE.
+
+## DECYZJA właściciela: C11 dla funkcji obliczeniowych i wydajnościowych — 2026-11-29
+
+Model-Author: Codex. Właściciel preferuje możliwie szerokie użycie C, żeby linumeRT był szybki,
+lekki i czytelny. Zasada dla pełnego projektu w `main` jest w `CLAUDE.md` §5b.
+
+Istniejącą bibliotekę `core/native/` rozszerzamy wspólnymi funkcjami C11 o wąskim API.
+Biblioteka ma już obliczanie ubytku materiału i wysokości frezu kulistego dla reliefu STL.
+Przy wyborze dalszych przenosin pierwszeństwo mają ścieżki o dużej częstości wywołań,
+koszcie obliczeń lub pamięci. Pomiar i test zgodności służą ocenie konkretnej zmiany.
+Kod ma używać czytelnych nazw, jawnych jednostek i prostych struktur danych.
+Podział odpowiedzialności LinuxCNC, HAL i aplikacji wynika z `CLAUDE.md`.
+
+PRZYJĘTA.
