@@ -292,7 +292,7 @@ for (const [element, cmd] of [
     updateControls();
   });
 }
-jobs = createJobs((path, options) => connection.request(path, options));
+jobs = createJobs((path, options) => connection.request(path, options), language);
 jog = createJog({
   send,
   ready: () => connection.ready(),
@@ -415,6 +415,7 @@ window.addEventListener("pagehide", () => {
 $("operatorLanguage").addEventListener("change", () => {
   if (!state?.read_only) renderAlarms(state?.alarms);
   journal.refreshLanguage();
+  jobs.refreshReportLanguage();
   language.render($("connectionStatus"), ...linkText);
   language.render($("banner"), ...bannerText);
   updateControls();
