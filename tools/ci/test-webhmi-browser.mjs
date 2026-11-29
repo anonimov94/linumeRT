@@ -166,7 +166,7 @@ try {
   await xReadout.getByText(/^-?\d+,\d{6}$/).waitFor();
   assert.ok(near(Number((await xReadout.textContent()).replace(",", ".")) * 25.4, homedX, 0.002));
   await language.selectOption("en");
-  await page.getByRole("columnheader", {name: "Machine position"}).waitFor();
+  assert.equal(await page.locator("#droMachinePosition").textContent(), "Machine position");
   await xReadout.getByText(/^-?\d+\.\d{6}$/).waitFor();
   assert.equal(await page.locator("#jogIncrementUnit").textContent(), jogUnit);
   await record("02-dro-inch-en");
