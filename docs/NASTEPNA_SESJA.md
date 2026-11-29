@@ -15,6 +15,10 @@ oraz bieżącego polecenia właściciela; dawnych list w archiwum nie wznawiaj a
 
 ## Dla Codex — stan zatrzymania
 
+Model-Author: Codex · 2026-11-29. #254 scalony po CI, Chrome/Plant i RIP dla 24437c3.
+#255 zawiera PL/EN raportu oraz test Chrome importu i eksportu. Stan CI w PR.
+Próba ról rdzenia PASS. Role w WebHMI i start od linii pozostają otwarte. Dowody i kryteria w [G2.md](raporty/G2.md).
+
 Model-Author: Codex · 2026-11-28. PR246 i PR247 na main, wynik przeglądu technicznego w [G2.md](raporty/G2.md). Następny krok to rozliczenie sesji 028–037 na WebHMI i odbiór pulpitu, równolegle z niezależnym przeglądem ekranów.
 
 ## Dla Claude:

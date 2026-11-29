@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-11-28",
+  "updated": "2026-11-29",
   "model_author": "Codex",
   "original_count": 84,
   "origin_commit": "796c6a2",
@@ -604,12 +604,16 @@
       "title": "Język polski i angielski",
       "prompt": "prompts/sesja-037.md",
       "status": "partial",
-      "progress": "Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24).",
+      "progress": "Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR.",
       "remaining": [
-        "Pełne tłumaczenie produkcyjnego HMI .ts/.qm, przełącznik i formaty jednostek; dług 007."
+        "Sprawdzić pozostałe napisy i formaty liczb oraz jednostek w WebHMI (w tym mm/cal), a także dług 007."
       ],
       "evidence": [
-        "docs/DZIENNIK.md"
+        "docs/DZIENNIK.md",
+        "https://github.com/anonimov94/linumeRT/pull/250",
+        "https://github.com/anonimov94/linumeRT/pull/253",
+        "https://github.com/anonimov94/linumeRT/pull/254",
+        "https://github.com/anonimov94/linumeRT/pull/255"
       ]
     },
     {
@@ -618,9 +622,9 @@
       "title": "Bufor i bramka G2 (prototyp v0.1)",
       "prompt": "prompts/sesja-038.md",
       "status": "partial",
-      "progress": "2026-11-18 | Rozpoczęto odbiór G2 WebHMI. suite_operator wybiera 9 istniejących prób RIP/Plant/interpretera: bazowanie/JOG/MDI/AUTO, pauza/wznowienie i trzy przerwania, watchdog HAL, sonda Z, awaria napędu oraz M6/G43. Walidator JUnit wymaga każdego przypadku dokładnie raz i bez SKIP. Raport G2 i formularz niezależnego przeglądu przygotowane. Wynik nowej porcji w CI wymagany; pełna bramka pozostaje otwarta. Odbiór dfac257: CI44382988114 zaliczyło wszystkie9 przypadków suite_operator wraz z kontrolą kompletności JUnit. CI44382987902:2121 Python PASS/127skip/259deselected,190 native PASS/2skip/6podtestów, Plant matrix i wheel PASS. Kontrole PR235 zachowują pełną regresję i Beta. Pełna bramka pozostaje otwarta. 2026-11-22 Codex: rozwiązanie MPG scalone w PR237. Bafb630: 11/11 prób G2 z walidacją JUnit, pełna regresja RIP i Beta oraz CI Python/C, macierz Plant i wheel zakończone powodzeniem. 2026-11-25 Codex: PR242 i PR244 scalone. 0e2360a: 13/13 G2 z walidacją JUnit, 263 RIP i 12 Beta. Chrome potwierdził M6 oraz E-4200 na osi X, blokadę RUN/RESUME i oddzielny przejazd o 1 mm po odzyskaniu. 2026-11-28: PR246 i PR247 scalone. Chrome na da65a44 potwierdził przejazd operatorski. RIP dla 8c0ad7d: próba 1 zatrzymała się na połączeniu Plant w teście wejść MPG; próba 2 zaliczyła 13/13 prób G2, 263 RIP i 12 Beta. Przyczyna pierwszego braku połączenia pozostaje nieustalona.",
+      "progress": "2026-11-18 | Rozpoczęto odbiór G2 WebHMI. suite_operator wybiera 9 istniejących prób RIP/Plant/interpretera: bazowanie/JOG/MDI/AUTO, pauza/wznowienie i trzy przerwania, watchdog HAL, sonda Z, awaria napędu oraz M6/G43. Walidator JUnit wymaga każdego przypadku dokładnie raz i bez SKIP. Raport G2 i formularz niezależnego przeglądu przygotowane. Wynik nowej porcji w CI wymagany; pełna bramka pozostaje otwarta. Odbiór dfac257: CI44382988114 zaliczyło wszystkie9 przypadków suite_operator wraz z kontrolą kompletności JUnit. CI44382987902:2121 Python PASS/127skip/259deselected,190 native PASS/2skip/6podtestów, Plant matrix i wheel PASS. Kontrole PR235 zachowują pełną regresję i Beta. Pełna bramka pozostaje otwarta. 2026-11-22 Codex: rozwiązanie MPG scalone w PR237. Bafb630: 11/11 prób G2 z walidacją JUnit, pełna regresja RIP i Beta oraz CI Python/C, macierz Plant i wheel zakończone powodzeniem. 2026-11-25 Codex: PR242 i PR244 scalone. 0e2360a: 13/13 G2 z walidacją JUnit, 263 RIP i 12 Beta. Chrome potwierdził M6 oraz E-4200 na osi X, blokadę RUN/RESUME i oddzielny przejazd o 1 mm po odzyskaniu. 2026-11-28: PR246 i PR247 scalone. Chrome na da65a44 potwierdził przejazd operatorski. RIP dla 8c0ad7d: próba 1 zatrzymała się na połączeniu Plant w teście wejść MPG; próba 2 zaliczyła 13/13 prób G2, 263 RIP i 12 Beta. Przyczyna pierwszego braku połączenia pozostaje nieustalona. 2026-11-29 Codex: #249 potwierdza klawiaturę Chrome w 1280×768 i 1920×1080. Przegląd sesji 036 wykazał brak ról użytkowników w WebHMI. Macierz trzech ról działa w rdzeniu. Odbiór startu od linii pozostaje otwarty, a zweryfikowane zadanie w bramie wymaga pierwszej linii.",
       "remaining": [
-        "Rozliczyć kryteria sesji 028–037 dla WebHMI, w tym klawiaturę na docelowym pulpicie, PL/EN i wznowienie od linii.",
+        "Rozliczyć kryteria sesji 028–037: klawiatura na docelowym pulpicie, dokończenie PL/EN, uprawnienia w WebHMI i odbiór wznowienia od linii.",
         "Uzyskać przegląd podobieństwa aktualnych ekranów od osoby nieuczestniczącej w projekcie."
       ],
       "evidence": [
@@ -644,7 +648,8 @@
         "https://github.com/anonimov94/linumeRT/pull/246",
         "https://github.com/anonimov94/linumeRT/pull/247",
         "https://github.com/anonimov94/linumeRT/actions/runs/46053435353/attempts/2",
-        "https://github.com/anonimov94/linumeRT/actions/runs/46053435355/artifacts/15225851995"
+        "https://github.com/anonimov94/linumeRT/actions/runs/46053435355/artifacts/15225851995",
+        "https://github.com/anonimov94/linumeRT/pull/249"
       ],
       "gate": "open"
     },
