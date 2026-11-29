@@ -5,9 +5,8 @@ Model-Author: Codex
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const num = (v, digits = 4) => Number.isFinite(v) ? v.toFixed(digits) : "brak danych";
 
-function plot(svg, series, elapsed, symmetric = false, peak = null) {
+function plot(svg, series, elapsed, num, symmetric = false, peak = null) {
   svg.replaceChildren();
   const points = series.flatMap((s) => s.points);
   if (!points.length) return;
@@ -43,7 +42,7 @@ function plot(svg, series, elapsed, symmetric = false, peak = null) {
                           class: "report-peak"});
 }
 
-export function createRunPlots() {
+export function createRunPlots(text, num) {
   let report = null;
   function redraw() {
     if (!report) return;
@@ -51,12 +50,14 @@ export function createRunPlots() {
     const points = report.trajectory;
     const series = (key, style) => ({style, points: points.map((r) => [r.t, r.axes[axis][key]])});
     plot($("jobPositionPlot"), [series("commanded", "commanded"), series("actual", "actual")],
-         report.time.elapsed_s);
+         report.time.elapsed_s, num);
     const peak = report.axes[axis].following_error.peak;
-    plot($("jobErrorPlot"), [series("following_error", "error")], report.time.elapsed_s, true, peak);
-    $("jobReportPeak").textContent = "Oś " + axis + " · maksimum w pełnym zapisie: " +
-      num(report.axes[axis].following_error.max_abs_mm) + " mm · czas " + num(peak?.t, 3) +
-      " s · linia ruchu " + (peak?.motion_line ?? "brak danych");
+    plot($("jobErrorPlot"), [series("following_error", "error")], report.time.elapsed_s, num, true, peak);
+    $("jobReportPeak").textContent = text("Oś ", "Axis ") + axis +
+      text(" · maksimum w pełnym zapisie: ", " · full-recording maximum: ") +
+      num(report.axes[axis].following_error.max_abs_mm) + text(" mm · czas ", " mm · time ") +
+      num(peak?.t, 3) + text(" s · linia ruchu ", " s · motion line ") +
+      (peak?.motion_line ?? text("brak danych", "no data"));
   }
   $("jobReportAxis").addEventListener("change", redraw);
   return {clear() {
@@ -65,27 +66,36 @@ export function createRunPlots() {
     $("jobReportTiming").textContent = "";
   }, show(value) {
     report = value; $("jobReportPlots").hidden = false;
-    $("jobReportQuality").textContent = report.quality.samples + " próbek NML · widok " +
-      report.trajectory.length + " punktów · najdłuższy odstęp " +
-      num(report.quality.max_gap_s, 3) + " s. Wspólna oś czasu od Start; współrzędne maszyny [mm]. " +
-      "Punkty są zachowanymi odczytami, bez rekonstrukcji pomiędzy nimi. " +
-      "Maksima/RMS obejmują pełny zapis, końcowe kryterium dotyczy trzech ostatnich odczytów.";
+    $("jobPositionPlot").setAttribute("aria-label", text("Pozycja zadana i rzeczywista w czasie",
+      "Commanded and actual position over time"));
+    $("jobErrorPlot").setAttribute("aria-label", text("Różnica pozycji NML w czasie",
+      "NML position difference over time"));
+    $("jobReportQuality").textContent = report.quality.samples + text(" próbek NML · widok ", " NML samples · showing ") +
+      report.trajectory.length + text(" punktów · najdłuższy odstęp ", " points · longest gap ") +
+      num(report.quality.max_gap_s, 3) + text(
+        " s. Czas od Start, współrzędne maszyny [mm]. Punkty pochodzą z zapisu bez interpolacji. " +
+        "Maksima i RMS obejmują cały zapis, a kryterium ustalenia trzy ostatnie próbki.",
+        " s. Time since Start, machine coordinates [mm]. Recorded points are shown without interpolation. " +
+        "Maxima and RMS cover the full recording. The settling criterion uses the final three samples.");
     $("jobReportTiming").textContent = report.time.comparison_available
-      ? "Czas bez pauz minus dolna granica modelu: " +
+      ? text("Czas bez pauz minus dolna granica modelu: ", "Time excluding pauses minus model lower bound: ") +
         num(report.time.excess_over_lower_bound_s, 2) + " s (" +
-        num(report.time.excess_over_lower_bound_percent, 2) + "%). Model jest dolną granicą."
-      : "Porównanie czasu całego programu niedostępne dla tego wyniku lub niepełnego zapisu.";
+        num(report.time.excess_over_lower_bound_percent, 2) + "%)."
+      : text("Porównanie czasu całego programu niedostępne dla tego wyniku lub niepełnego zapisu.",
+        "Full-program timing comparison is unavailable for this outcome or incomplete recording.");
     $("jobReportAlarms").replaceChildren();
     const alarms = [...report.alarms, ...report.controller_errors];
     for (const alarm of alarms.slice(0, 200)) {
       const li = document.createElement("li");
-      li.textContent = num(alarm.observed_at_s, 3) + " s · ruch N" +
-        (alarm.motion_line ?? "?") + " · odczyt N" + (alarm.line ?? "?") + " · " +
+      li.textContent = num(alarm.observed_at_s, 3) + text(" s · ruch N", " s · motion N") +
+        (alarm.motion_line ?? "?") + text(" · odczyt N", " · read N") + (alarm.line ?? "?") + " · " +
         (alarm.code || "LinuxCNC") + " · " + alarm.text;
       $("jobReportAlarms").append(li);
     }
-    if (!alarms.length) $("jobReportAlarms").textContent = "Brak alarmów w zapisanych próbkach.";
-    if (alarms.length > 200) $("jobReportAlarms").append("Pozostałe zdarzenia są w raporcie JSON.");
+    if (!alarms.length) $("jobReportAlarms").textContent =
+      text("Brak alarmów w zapisanych próbkach.", "No alarms in the recorded samples.");
+    if (alarms.length > 200) $("jobReportAlarms").append(
+      text("Pozostałe zdarzenia są w raporcie JSON.", "See the report JSON for the remaining events."));
     redraw();
   }};
 }

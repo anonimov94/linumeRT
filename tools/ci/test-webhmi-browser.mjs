@@ -3,7 +3,8 @@ SPDX-License-Identifier: GPL-2.0-or-later
 Model-Author: Codex
 */
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
@@ -329,6 +330,42 @@ try {
   assert.equal(await logFilter.locator('option[value="warn"]').textContent(), "Ostrzeżenia i alarmy");
   assert.equal(await logFilter.inputValue(), "warn");
   await offlineWarning.waitFor();
+
+  const report = page.locator("#jobReportView");
+  const savedReport = resolve(process.env.GITHUB_WORKSPACE ?? process.cwd(),
+    "docs/raporty/vertical/run-report-full-raw-ferr-20261108.json");
+  await report.locator("#jobReportFile").setInputFiles({
+    name: "run-report.json", mimeType: "application/json", buffer: await readFile(savedReport),
+  });
+  await report.getByText(/Program zakończony/).waitFor();
+  const reportAxis = report.locator("#jobReportAxis");
+  await reportAxis.selectOption("Y");
+  await report.getByText(/Oś Y · maksimum w pełnym zapisie: 0,4678 mm/).waitFor();
+  const plotPoints = report.locator("#jobErrorPlot circle");
+  const coordinates = () => plotPoints.evaluateAll((points) =>
+    points.map((point) => [point.getAttribute("cx"), point.getAttribute("cy")]));
+  const before = await coordinates();
+  assert.ok(before.length > 0);
+  async function downloadReport() {
+    const event = page.waitForEvent("download");
+    await report.locator("#jobRunReportDownload").click();
+    const download = await event;
+    return readFile(await download.path());
+  }
+  const plReport = await downloadReport();
+  await record("15-report-pl");
+
+  await language.selectOption("en");
+  await report.getByRole("heading", { name: "Execution report" }).waitFor();
+  await report.getByText(/Program completed/).waitFor();
+  await report.getByRole("img", { name: "NML position difference over time" }).waitFor();
+  await report.getByText(/Axis Y · full-recording maximum: 0\.4678 mm/).waitFor();
+  assert.equal(await reportAxis.inputValue(), "Y");
+  assert.deepEqual(await coordinates(), before);
+  assert.deepEqual(await downloadReport(), plReport);
+  await record("16-report-en");
+  await language.selectOption("pl");
+  await report.getByText(/Oś Y · maksimum w pełnym zapisie: 0,4678 mm/).waitFor();
 } catch (error) {
   for (const page of browser.contexts()[0]?.pages() ?? []) {
     await page.screenshot({ path: output + "/webhmi-g2-failure.png", fullPage: true }).catch(() => {});

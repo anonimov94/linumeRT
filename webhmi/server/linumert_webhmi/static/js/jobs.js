@@ -15,9 +15,33 @@ const verdicts = { passed: "Poprawne", pending: "Oczekuje na weryfikację",
   not_started: "Nie rozpoczęto", failed: "Odrzucone", unavailable: "Niedostępne",
   incomplete: "Kontrola nieukończona" };
 
-export function createJobs(request) {
+const reportCheckLabels = { machine_model: "Machine model", program_and_tools: "Program and tools",
+  units_and_setup: "Units and workpiece setup", interpreter: "LinuxCNC interpreter",
+  motion_limits: "Motion limits", material: "Material", collisions: "Bodies and zones",
+  loads: "Loads", execution: "Execution", integrity: "Package integrity" };
+const reportCheckVerdicts = { passed: "Passed", pending: "Awaiting verification",
+  not_started: "Not started", failed: "Rejected", unavailable: "Unavailable",
+  incomplete: "Check incomplete" };
+const outcomes = { completed_observed: ["Program zakończony", "Program completed"],
+  aborted: ["Przerwano przez Stop", "Aborted by Stop"], estop: ["Zatrzymanie E-STOP", "E-STOP"],
+  client_lost: ["Utrata klienta i E-STOP", "Client lost and E-STOP"],
+  fault: ["Błąd przebiegu", "Run fault"], start_timeout: ["Timeout Start", "Start timed out"],
+  resume_timeout: ["Timeout wznowienia", "Resume timed out"],
+  settle_timeout: ["Timeout ustalenia osi", "Axis settling timed out"],
+  unavailable: ["Wynik niedostępny", "Outcome unavailable"] };
+const positioning = { passed: ["potwierdzone w trzech próbkach", "confirmed in three samples"],
+  failed: ["próg przekroczony", "threshold exceeded"],
+  unavailable: ["brak potwierdzenia", "unconfirmed"] };
+
+export function createJobs(request, language) {
   const $ = (id) => document.getElementById(id);
-  const plots = createRunPlots();
+  const { text, render } = language;
+  const num = (value, digits = 4) => {
+    if (!Number.isFinite(value)) return text("brak danych", "no data");
+    const formatted = value.toFixed(digits);
+    return text(formatted.replace(".", ","), formatted);
+  };
+  const plots = createRunPlots(text, num);
   let online = false;
   let available = false;
   let busy = false;
@@ -27,6 +51,7 @@ export function createJobs(request) {
   let generation = 0;
   let runId = null, terminalRun = false, runReport = null, runReportRaw = "";
   let viewer = false, viewerLoaded = false;
+  let reportFileName = null;
 
   function controls() {
     $("jobRunReport").disabled = !online || !terminalRun || busy;
@@ -50,14 +75,15 @@ export function createJobs(request) {
     }
     return result;
   }
-  function showChecks(id, checks) {
+  function showChecks(id, checks, report = false) {
     $(id).replaceChildren();
     for (const [key, verdict] of Object.entries(checks)) {
       const row = document.createElement("div");
       const title = document.createElement("dt");
       const value = document.createElement("dd");
-      title.textContent = labels[key] || key;
-      value.textContent = verdicts[verdict] || verdict;
+      title.textContent = report ? text(labels[key], reportCheckLabels[key]) ?? key : labels[key] ?? key;
+      value.textContent = report
+        ? text(verdicts[verdict], reportCheckVerdicts[verdict]) ?? verdict : verdicts[verdict] ?? verdict;
       row.append(title, value);
       $(id).appendChild(row);
     }
@@ -70,53 +96,88 @@ export function createJobs(request) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function reportIdentity() {
+    if (runReport) {
+      const { run_id, target, job_id } = runReport;
+      render($("jobReportIdentity"), "Przebieg " + run_id + " · " + target + " · zadanie " + job_id,
+        "Run " + run_id + " · " + target + " · job " + job_id);
+    } else if (reportFileName) {
+      render($("jobReportIdentity"), "Sprawdzanie raportu „" + reportFileName + "”…",
+        "Checking report “" + reportFileName + "”…");
+    } else {
+      render($("jobReportIdentity"), "Wybierz zapisany raport JSON lub zakończ przebieg zadania.",
+        "Select a saved report JSON or finish a job run.");
+    }
+  }
+  function clearReport() {
+    runReport = null;
+    runReportRaw = "";
+    reportFileName = null;
+    plots.clear();
+    for (const id of ["jobReportChecks", "jobRunMetrics", "jobRunReportStatus",
+      "jobReportJointStatus", "jobReportHash"]) $(id).replaceChildren();
+    reportIdentity();
+  }
+  function reportHeading() {
+    render($("jobTitle"), viewer ? "Raport zapisanego zadania" : "Przygotowanie zadania",
+      viewer ? "Saved job report" : "Job preparation");
+    render($("jobPanelScope"), viewer ? "ODCZYT BEZ KONTROLERA" : "PRZYGOTOWANIE / WERYFIKACJA OFFLINE",
+      viewer ? "OFFLINE REPORT VIEWER" : "PREPARATION / OFFLINE VERIFICATION");
+  }
+  function renderReport() {
+    reportIdentity();
+    if (!runReport) return;
+    const result = runReport;
+    const { time } = result;
+    const outcome = text(...(outcomes[result.execution_status] ?? ["Wynik nieznany", "Unknown outcome"]));
+    const settled = text(...(positioning[result.positioning.status] ?? positioning.unavailable));
+    const recording = result.status === "incomplete"
+      ? text("zapis niepełny", "incomplete recording") : text("zapis obserwacyjny", "observational recording");
+    $("jobRunReportStatus").textContent = [
+      outcome, recording, text("czas ", "elapsed ") + num(time.elapsed_s, 2) + " s",
+      text("pauza ", "paused ") + num(time.paused_observed_s, 2) + " s",
+      text("bez pauz ", "excluding pauses ") + num(time.unpaused_elapsed_s, 2) + " s",
+      text("dolna granica modelu ", "model lower bound ") + num(time.predicted_lower_bound_s, 2) + " s",
+    ].join(" · ") + ". " + text("Końcowe ustalenie < 0,001 mm: ", "Final settling < 0.001 mm: ") +
+      settled + ". " + text("Maksima dotyczą całego zapisu NML.", "Maxima cover the full NML recording.") +
+      " " + result.quality.issues.join("; ");
+
+    $("jobRunMetrics").replaceChildren();
+    function metric(label, values, last3) {
+      const row = document.createElement("div");
+      const title = document.createElement("dt");
+      const value = document.createElement("dd");
+      title.textContent = label;
+      value.textContent = "max " + num(values.max_abs_mm) + " · RMS " + num(values.rms_mm) +
+        text(" · końcowe 3 max ", " · last 3 max ") + num(last3);
+      row.append(title, value);
+      $("jobRunMetrics").append(row);
+    }
+    for (const [axis, values] of Object.entries(result.axes)) {
+      metric(text("Oś ", "Axis ") + axis +
+        text(" · błąd zadana − rzeczywista [mm]", " · commanded minus actual position [mm]"),
+        values.following_error, result.positioning.last3_max_abs_mm?.[axis]);
+    }
+    const joints = result.joint_following_error;
+    $("jobReportJointStatus").textContent = joints?.status === "available"
+      ? text("Błąd nadążania przegubów: surowe ferror_current LinuxCNC [mm].",
+        "Joint following error: raw LinuxCNC ferror_current [mm].")
+      : text("Surowy błąd nadążania przegubów: brak kompletnego kanału w tym zapisie.",
+        "Raw joint following error: no complete channel in this recording.");
+    for (const [joint, values] of Object.entries(joints?.joints || {})) {
+      metric(text("Przegub ", "Joint ") + joint + " (" +
+        (joints.joint_axes?.[joint] || "?") + ") · FERR [mm]", values, joints.last3_max_abs_mm?.[joint]);
+    }
+    showChecks("jobReportChecks", result.verification.checks, true);
+    $("jobReportHash").textContent = text("SHA-256 raportu: ", "Report SHA-256: ") + result.report_id +
+      text(". Sprawdzono spójność pliku; źródłowe archiwa są identyfikowane hashami w JSON.",
+        ". File integrity checked. The JSON identifies source archives by their hashes.");
+    plots.show(result);
+  }
   function showReport(result, raw) {
-      runReport = result;
-      runReportRaw = raw;
-      $("jobReportIdentity").textContent = "Przebieg " + result.run_id + " · " + result.target +
-        " · zadanie " + result.job_id;
-      const num = (v, digits = 4) => Number.isFinite(v) ? v.toFixed(digits) : "brak danych";
-      const outcome = { completed_observed: "Program zakończony", aborted: "Przerwano przez Stop",
-        estop: "Zatrzymanie E-STOP", client_lost: "Utrata klienta i E-STOP", fault: "Błąd przebiegu",
-        start_timeout: "Timeout Start", resume_timeout: "Timeout wznowienia",
-        settle_timeout: "Timeout ustalenia osi", unavailable: "Wynik niedostępny" };
-      $("jobRunReportStatus").textContent = (outcome[result.execution_status] || "Wynik nieznany") +
-        " · zapis " + (result.status === "incomplete" ? "niepełny" : "obserwacyjny") +
-        " · czas " + num(result.time.elapsed_s, 2) + " s · pauza " +
-        num(result.time.paused_observed_s, 2) + " s · bez pauz " +
-        num(result.time.unpaused_elapsed_s, 2) + " s · dolna granica modelu " +
-        num(result.time.predicted_lower_bound_s, 2) + " s. " +
-        "Końcowe ustalenie < 0,001 mm: " +
-        ({passed: "potwierdzone w trzech próbkach", failed: "próg przekroczony",
-          unavailable: "brak potwierdzenia"}[result.positioning.status]) + ". " +
-        "Maksima dotyczą całego zapisu NML. " + result.quality.issues.join("; ");
-      $("jobRunMetrics").replaceChildren();
-      for (const [axis, values] of Object.entries(result.axes)) {
-        const row = document.createElement("div"), title = document.createElement("dt"),
-          value = document.createElement("dd");
-        title.textContent = "Oś " + axis + " · błąd zadana − rzeczywista [mm]";
-        value.textContent = "max " + num(values.following_error.max_abs_mm) +
-          " · RMS " + num(values.following_error.rms_mm) +
-          " · końcowe 3 max " + num(result.positioning.last3_max_abs_mm?.[axis]);
-        row.append(title, value); $("jobRunMetrics").append(row);
-      }
-      const joints = result.joint_following_error;
-      $("jobReportJointStatus").textContent = joints?.status === "available"
-        ? "Błąd nadążania przegubów: surowe ferror_current LinuxCNC [mm]."
-        : "Surowy błąd nadążania przegubów: brak kompletnego kanału w tym zapisie.";
-      for (const [joint, values] of Object.entries(joints?.joints || {})) {
-        const row = document.createElement("div"), title = document.createElement("dt"),
-          value = document.createElement("dd");
-        title.textContent = "Przegub " + joint + " (" +
-          (joints.joint_axes?.[joint] || "?") + ") · FERR [mm]";
-        value.textContent = "max " + num(values.max_abs_mm) + " · RMS " + num(values.rms_mm) +
-          " · końcowe 3 max " + num(joints.last3_max_abs_mm?.[joint]);
-        row.append(title, value); $("jobRunMetrics").append(row);
-      }
-      showChecks("jobReportChecks", result.verification.checks);
-      $("jobReportHash").textContent = "SHA-256 raportu: " + result.report_id +
-        ". Sprawdzono spójność pliku; źródłowe archiwa są identyfikowane hashami w JSON.";
-      plots.show(result);
+    runReport = result;
+    runReportRaw = raw;
+    renderReport();
   }
   $("jobRunReport").addEventListener("click", async () => {
     if (!online || !terminalRun || busy) return;
@@ -132,13 +193,14 @@ export function createJobs(request) {
   $("jobReportFile").addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file || !online || busy) return;
-    runReport = null; runReportRaw = "";
-    plots.clear(); $("jobReportChecks").replaceChildren();
-    $("jobReportIdentity").textContent = "Sprawdzanie raportu „" + file.name + "”…";
-    $("jobRunMetrics").replaceChildren();
+    clearReport();
+    reportFileName = file.name;
+    reportIdentity();
     busy = true; controls();
     try {
-      if (file.size > 32 * 1024 * 1024) throw new Error("Raport przekracza limit 32 MiB.");
+      if (file.size > 32 * 1024 * 1024) {
+        throw new Error(text("Raport przekracza limit 32 MiB.", "The report exceeds the 32 MiB limit."));
+      }
       const raw = await (await response("/api/reports/open", {method: "POST",
         headers: {"Content-Type": "application/json"}, body: await file.text()})).text();
       showReport(JSON.parse(raw), raw);
@@ -273,11 +335,13 @@ export function createJobs(request) {
     finally { busy = false; controls(); }
   });
   controls();
-  return { update(state) {
+  reportIdentity();
+  return { refreshReportLanguage() {
+    reportHeading();
+    renderReport();
+  }, update(state) {
     viewer = state?.read_only === true;
-    $("jobTitle").textContent = viewer ? "Raport zapisanego zadania" : "Przygotowanie zadania";
-    $("jobPanelScope").textContent = viewer ? "ODCZYT BEZ KONTROLERA"
-      : "PRZYGOTOWANIE / WERYFIKACJA OFFLINE";
+    reportHeading();
     const instance = state?.execution;
     $("jobInstance").hidden = !instance;
     if (instance) {
@@ -285,9 +349,8 @@ export function createJobs(request) {
       $("jobInstanceStatus").textContent = instance.reason;
       const run = instance.run;
       if ((run?.run_id || null) !== runId) {
-        runId = run?.run_id || null; runReport = null;
-        $("jobRunReportStatus").textContent = ""; $("jobRunMetrics").replaceChildren();
-        plots.clear();
+        runId = run?.run_id || null;
+        clearReport();
       }
       terminalRun = !!run && ["completed_observed", "aborted", "estop", "fault", "start_timeout",
         "resume_timeout", "settle_timeout", "unavailable", "client_lost"].includes(run.phase);
