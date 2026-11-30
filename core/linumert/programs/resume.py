@@ -78,10 +78,15 @@ def plan_reentry(path, tool_d: float, stock_top: float,
     center = (entry[0] + side * nx * lead, entry[1] + side * ny * lead)
     h = (center[0] - tx * lead, center[1] - ty * lead)
     hc = (h[0] + tx * radius, h[1] + ty * radius)
-    safe = max(stock_top, xyz[-1][2]) + settings.clearance
-    turns = math.ceil((safe - entry[2]) / settings.pitch)
-    if turns * 64 + len(tail) + 68 > 20000:
+    top = max(stock_top, xyz[-1][2], entry[2])
+    safe = top + settings.clearance
+    if not math.isfinite(safe) or safe <= top:
+        raise ResumeRefused("Nie można wyznaczyć wysokości startu helisy nad materiałem.")
+    turns_required = (safe - entry[2]) / settings.pitch
+    max_turns = (20000 - len(tail) - 68) // 64
+    if not 0 < turns_required <= max_turns:
         raise ResumeRefused("Podgląd przekracza 20 000 punktów; zwiększ skok helisy.")
+    turns = math.ceil(turns_required)
     points = [(*xyz[-1], "feed"), (xyz[-1][0], xyz[-1][1], safe, "rapid"),
               (*h, safe, "rapid")]
     angle = math.atan2(h[1] - hc[1], h[0] - hc[0])
