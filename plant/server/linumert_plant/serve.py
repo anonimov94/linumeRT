@@ -46,6 +46,8 @@ def _add_serve_args(serve, panel: bool = False) -> None:
     serve.add_argument("--seed", type=int, default=None)
     serve.add_argument("--trace", type=Path, default=None, help="plik śladu (.csv albo .jsonl)")
     serve.add_argument("--frames", type=int, default=None, help="zakończ po N ramkach")
+    serve.add_argument("--ready-file", type=Path, default=None,
+                       help="utwórz plik sygnalizujący gotowość serwera")
     serve.add_argument("--report", type=Path, default=None,
                        help="raport JSON na zakończenie (statystyki, wyrocznia REQ-VM-06)")
     serve.add_argument("--dir", type=Path, default=None, help="katalog biblioteki napędów")
@@ -154,6 +156,13 @@ def run_serve(args: argparse.Namespace) -> int:
     if panel is not None:
         print(f"Plant: panel http://{panel.listen}:{panel.port}/", flush=True)
     try:
+        ready_file = getattr(args, "ready_file", None)
+        if ready_file is not None:
+            try:
+                ready_file.touch(exist_ok=False)
+            except OSError as exc:
+                print(f"Plant nie wystartował: plik gotowości: {exc}", file=sys.stderr)
+                return 1
         server.serve(sock, args.frames)
     except KeyboardInterrupt:
         pass
