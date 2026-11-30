@@ -254,7 +254,10 @@ try {
   const jogBack = await jogY("minus", "Enter", jogOut.yAfter, { blur: true });
   await record("03-jog-blur", jogBack);
 
+  await language.selectOption("en");
+  await page.getByText("SET WORK ZERO (G10 L20, ACTIVE COORDINATE SYSTEM)", { exact: true }).waitFor();
   await button("work_zero").filter({ hasText: "XYZ = 0" }).click();
+  await page.locator("#commandResult").getByText(/ACKNOWLEDGED \[work_zero\]/).waitFor();
   const zero = await waitState("Zero detalu G54", (state) => idle(state) && state.mode === "manual"
     && [..."XYZ"].every((name) => near(commanded(state, name, "work_position"), 0)));
   await record("04-work-zero", { workOffset: zero.work_offset, axes: zero.axes });
@@ -288,16 +291,39 @@ try {
   await mdi("G53 G0 X300 Y400");
   await waitState("Dojazd XY nad sondę", (state) => idle(state)
     && near(commanded(state, "X"), 300) && near(commanded(state, "Y"), 400));
-  await page.locator("#probeDistance").fill("40");
-  await page.locator("#probeValue").fill("5");
-  await page.locator("#probeRun").click();
+  await page.getByText("PROBING (o<lrt_probe>, ACTIVE COORDINATE SYSTEM, F100 MM/MIN, 2 MM RETRACT)",
+    { exact: true }).waitFor();
+  const probeAxis = page.locator("#probeAxis");
+  const probeDirection = page.locator("#probeDirection");
+  const probeDistance = page.locator("#probeDistance");
+  const probeValue = page.locator("#probeValue");
+  const probe = page.locator("#probeRun");
+  await page.getByRole("combobox", { name: "Probe axis", exact: true }).waitFor();
+  await page.getByRole("combobox", { name: "Probe direction", exact: true }).waitFor();
+  await probeDistance.fill("0");
+  await probe.click();
+  await page.locator("#commandResult").getByText(/Probing: enter a travel/).waitFor();
+  await language.selectOption("pl");
+  await page.locator("#commandResult").getByText(/Sonda: droga/).waitFor();
+  await page.getByRole("combobox", { name: "Kierunek ruchu sondy", exact: true }).waitFor();
+  await probeAxis.selectOption("Z");
+  await probeDirection.selectOption("-1");
+  await probeDistance.fill("40");
+  await probeValue.fill("5");
+  await language.selectOption("en");
+  assert.equal(await probeDirection.locator("option:checked").textContent(), "Negative (−)");
+  assert.deepEqual(await Promise.all([probeAxis, probeDirection, probeDistance, probeValue]
+    .map((field) => field.inputValue())), ["Z", "-1", "40", "5"]);
+  await probe.click();
+  await page.locator("#commandResult").getByText(/ACKNOWLEDGED \[probe\]/).waitFor();
   const probed = await waitState("Sonda Z: odjazd i zapis G54", (state) => {
     const z = axis(state, "Z");
     return idle(state) && near(z.position - z.work_position, -35, 0.02)
       && near(z.work_position, 7, 0.02);
   }, 60000);
   assert.deepEqual(probed.alarms, []);
-  await record("08-probe", { axis: axis(probed, "Z") });
+  await record("08-probe", { axis: axis(probed, "Z"), language: await language.inputValue() });
+  await language.selectOption("pl");
 
   await mdi("G53 G0 X9999");
   for (const message of [/positive limit/i, /invalid params in linear command/i]) {

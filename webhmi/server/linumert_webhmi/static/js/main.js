@@ -37,6 +37,7 @@ let linkText = ["ROZŁĄCZONO", "DISCONNECTED"];
 let bannerText = [$("banner").textContent.trim(),
   "Connect to the gateway in simulation mode. The panel is not a safety system."];
 let sentToolRequest = null;
+let resultText = ["Brak wysłanych poleceń.", "No commands sent."];
 
 function refreshDiagnostics() {
   const now = Date.now();
@@ -45,8 +46,9 @@ function refreshDiagnostics() {
   journal.lamps(state, connection.ready(), fresh(), $("jogStatus").textContent);
 }
 
-function result(message, kind = "") {
-  $("commandResult").textContent = message;
+function result(pl, kind = "", en = pl) {
+  resultText = [pl, en];
+  language.render($("commandResult"), ...resultText);
   $("commandResult").className = "command-result " + kind;
 }
 function banner(pl, en = pl) {
@@ -308,7 +310,8 @@ const connection = createConnection({
       banner(message);
       if (jog.isActive()) jog.stop("Odmowa bramy");
     } else if (command && command !== "jog" && command !== "jog_keepalive") {
-      result("POTWIERDZONO [" + command + "] ID " + reply.id, "ok");
+      const reference = "[" + command + "] ID " + reply.id;
+      result("POTWIERDZONO " + reference, "ok", "ACKNOWLEDGED " + reference);
     }
     updateControls();
   },
@@ -394,7 +397,8 @@ $("probeRun").addEventListener("click", () => {
   const distance = Number($("probeDistance").value);
   const value = Number($("probeValue").value);
   if (!(distance > 0 && distance <= 100) || !Number.isFinite(value)) {
-    result("Sonda: droga 1–100 mm i skończona współrzędna styku.", "error");
+    result("Sonda: droga 1–100 mm i skończona współrzędna styku.", "error",
+      "Probing: enter a travel of 1–100 mm and a finite contact coordinate.");
     return;
   }
   execute({ cmd: "probe", axis: $("probeAxis").value, direction: Number($("probeDirection").value),
@@ -474,9 +478,11 @@ $("operatorLanguage").addEventListener("change", () => {
   renderRole();
   language.render($("connectionStatus"), ...linkText);
   language.render($("banner"), ...bannerText);
+  language.render($("commandResult"), ...resultText);
   updateControls();
 });
 initScene(() => state);
 language.render($("connectionStatus"), ...linkText);
 language.render($("banner"), ...bannerText);
+language.render($("commandResult"), ...resultText);
 updateControls();
