@@ -2224,3 +2224,14 @@ Model-Author: Codex. Uzgodniono zakres 028 z decyzją o WebHMI jako aktywnym ekr
 Powiązano dowody Chrome dla 1280×768 i klawiaturowego JOG oraz osobny wynik
 wirtualnego MPG z rejestrem sesji i raportem G2. Próba docelowego pulpitu,
 niezależny przegląd i ręczny odbiór G1 pozostają otwarte.
+
+## 031 — Pochodzenie śladu D38-B · 2026-11-30 · Codex
+
+Model-Author: Codex. Podgląd D38 korzysta ze śladu ruchu roboczego AUTO.
+Ruch ręczny, sondowanie, szybki przejazd i brak numeru linii nie tworzą
+śladu. Po zatrzymaniu zachowany punkt nadal pochodzi z ruchu roboczego.
+Rozpoczęcie następnego przebiegu czyści poprzedni ślad. Testy weryfikują
+również odmowę podglądu po zmianie trybu przed następną próbką.
+Sprawdzenie lokalne: 102 testy Python w dwóch przebiegach i Ruff.
+Do odbioru pozostaje wykonanie prologu i kontynuacja programu na Plant.
+NIEZWERYFIKOWANE NA SPRZĘCIE.

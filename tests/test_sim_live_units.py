@@ -73,9 +73,10 @@ class LiveUnitsTests(unittest.TestCase):
         status = SimpleNamespace(
             poll=Mock(), actual_position=[0.0] * 9, g5x_offset=[0.0] * 9, g5x_index=1,
             spindle=[{"enabled":True, "direction":1, "speed":1200}], motion_type=2,
-            motion_line=4, current_line=4, tool_in_spindle=1,
+            motion_line=4, current_line=4, tool_in_spindle=1, task_mode=2, interp_state=2,
             tool_table=[SimpleNamespace(id=1, zoffset=10 / factor, diameter=6 / factor)])
         cnc = SimpleNamespace(stat=lambda: status, error=RuntimeError,
+                              MODE_AUTO=2, INTERP_IDLE=1, INTERP_PAUSED=3,
                               command=Mock(side_effect=AssertionError("unexpected CNC command")))
         live = Live(str(ini), None, cnc)
         live.map_file = root / "material.f32"
@@ -126,6 +127,7 @@ class LiveUnitsTests(unittest.TestCase):
                 live.record_resume_sample(sample)
             self.assertLess(live.engine.stock.volume(), before)
             maps.append(live.engine.stock.h.copy())
+            self.assertEqual(len(live._resume_trace), 2)
             traces.append(live._resume_trace)
             self.assertFalse(cnc.command.called)
         np.testing.assert_allclose(maps[0], maps[1])
