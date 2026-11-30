@@ -9,8 +9,13 @@ Focused keyboard jog: Model-Author: Codex
 const INTERVAL_MS = 150;
 const ROTARY = new Set(["A", "B", "C"]);
 const AXES = new Set(["X", "Y", "Z", "A", "B", "C", "U", "V", "W"]);
+const STATUS = {
+  idle: ["JOG: BEZ RUCHU", "JOG: STATIONARY"],
+  stopping: ["JOG: ZATRZYMYWANIE…", "JOG: STOPPING…"],
+  fault: ["JOG: STOP NIEPOTWIERDZONY", "JOG: STOP UNCONFIRMED"],
+};
 
-export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = () => {} }) {
+export function createJog({ send, ready, mayJog, onAlarm, onChange, language, onEvent = () => {} }) {
   const status = document.getElementById("jogStatus");
   const slider = document.getElementById("jogSpeed");
   const label = document.getElementById("jogSpeedValue");
@@ -23,17 +28,28 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
   let reason = "";
   let stopPending = false;
   let stopAcked = false;
+  let unitAxis = "X";
 
-  function indicate(text, next) {
-    phase = next;
-    status.textContent = text;
+  function renderStatus() {
+    if (phase === "moving") {
+      const motion = "JOG: " + active.axis + " " + (active.speed > 0 ? "+" : "−");
+      language.render(status, motion, motion);
+    } else {
+      language.render(status, ...STATUS[phase]);
+    }
     status.title = reason;
+  }
+  function indicate(next) {
+    phase = next;
+    renderStatus();
     onChange();
   }
   function unit(axis) { return ROTARY.has(axis) ? "deg/s" : "mm/s"; }
   function units(axis = "X") {
+    unitAxis = axis;
     label.textContent = Number(slider.value).toFixed(1) + " " + unit(axis);
-    slider.title = "Prędkość dla osi " + axis + " w " + unit(axis);
+    slider.title = language.text("Prędkość dla osi " + axis + " w " + unit(axis),
+      "Speed for axis " + axis + " in " + unit(axis));
     incrementUnit.textContent = ROTARY.has(axis) ? "deg" : "mm";
   }
   function clearTimer() {
@@ -48,7 +64,7 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
     reason = why;
     onEvent("warn", "JOG", "Żądanie STOP dla osi " + axis + " — " + why);
     stopAcked = false;
-    indicate("JOG: ZATRZYMYWANIE…", "stopping");
+    indicate("stopping");
     const id = send({ cmd: "jog_stop", axis }, (reply) => {
       if (reply.type === "error") {
         fault("Niepotwierdzony JOG STOP: " + String(reply.message || "błąd bramy"));
@@ -56,7 +72,7 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
         stopAcked = true;
         if (!stopPending) {
           reason = "";
-          indicate("JOG: BEZ RUCHU", "idle");
+          indicate("idle");
         }
       }
     });
@@ -66,7 +82,7 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
     clearTimer();
     active = null;
     reason = message;
-    indicate("JOG: STOP NIEPOTWIERDZONY", "fault");
+    indicate("fault");
     onAlarm(message);
   }
   function retryStop() {
@@ -74,12 +90,12 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
     reason = "Ponawianie zatrzymania jogu";
     onEvent("warn", "JOG", "Ponowne żądanie JOG STOP");
     stopAcked = false;
-    indicate("JOG: ZATRZYMYWANIE…", "stopping");
+    indicate("stopping");
     const id = send({ cmd: "jog_stop" }, (reply) => {
       if (reply.type === "error") fault("JOG STOP nadal niepotwierdzony: " + String(reply.message));
       else {
         stopAcked = true;
-        if (!stopPending) { reason = ""; indicate("JOG: BEZ RUCHU", "idle"); }
+        if (!stopPending) { reason = ""; indicate("idle"); }
       }
     });
     if (id === null) fault("Nie można ponowić JOG STOP.");
@@ -97,7 +113,7 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
       key: keyboard ? event.key : null, node: event.currentTarget,
       speed: direction * magnitude, distance, sent: false };
     reason = "";
-    indicate("JOG: " + axis + " " + (direction > 0 ? "+" : "−"), "moving");
+    indicate("moving");
     units(axis);
     if (!keyboard) {
       try { event.currentTarget.setPointerCapture(event.pointerId); }
@@ -168,13 +184,10 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
   }
   function onState(state) {
     stopPending = Array.isArray(state?.jog_stop_pending) && state.jog_stop_pending.length > 0;
-    if (stopPending) {
-      if (phase === "idle") fault("Brama zgłasza niepotwierdzony stop jogu.");
-      else if (phase === "stopping") status.textContent = "JOG: ZATRZYMYWANIE…";
-    }
+    if (stopPending && phase === "idle") fault("Brama zgłasza niepotwierdzony stop jogu.");
     if (phase === "stopping" && stopAcked && !stopPending) {
       reason = "";
-      indicate("JOG: BEZ RUCHU", "idle");
+      indicate("idle");
     }
     if (active && (!mayJog(active.axis) || !ready())) stop("Zmiana stanu maszyny");
   }
@@ -200,6 +213,11 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, onEvent = ()
     if (document.hidden) stop("Ukrycie karty");
   });
   window.addEventListener("pagehide", () => stop("Zamknięcie karty"));
-  units();
-  return { button, start, stop, retryStop, onState, onLost, canStart, isActive, units };
+  function refreshLanguage() {
+    units(unitAxis);
+    renderStatus();
+  }
+  refreshLanguage();
+  return { button, start, stop, retryStop, onState, onLost, canStart, isActive, units,
+    refreshLanguage, getPhase: () => phase };
 }

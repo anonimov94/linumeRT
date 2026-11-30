@@ -25,19 +25,31 @@ function setup(increment = "0.1") {
   globalThis.setInterval = callback => { timers.set(1, callback); return 1; };
   globalThis.clearInterval = id => timers.delete(id);
   const sent = [], alarms = [];
-  const jog = createJog({ send(command, reply) {
-    sent.push(command);
-    if (command.cmd === "jog_stop") reply({ type: "ack" });
-    return sent.length;
-  }, ready: () => true, mayJog: () => true, onAlarm: message => alarms.push(message),
-  onChange() {} });
+  let english = false;
+  const jog = createJog({
+    language: {
+      text: (pl, en) => english ? en : pl,
+      render: (node, pl, en) => { node.textContent = english ? en : pl; },
+    },
+    send(command, reply) {
+      sent.push(command);
+      if (command.cmd === "jog_stop") reply({ type: "ack" });
+      return sent.length;
+    },
+    ready: () => true, mayJog: () => true, onAlarm: message => alarms.push(message),
+    onChange() {},
+  });
   function press(axis = "X", direction = 1) {
     const button = jog.button(axis, direction);
     button.emit("pointerdown", { isPrimary: true, button: 0, pointerId: 7,
       currentTarget: button, preventDefault() {} });
     return button;
   }
-  return { nodes, document, window, timers, sent, alarms, jog, press,
+  function switchToEnglish() {
+    english = true;
+    jog.refreshLanguage();
+  }
+  return { nodes, document, window, timers, sent, alarms, jog, press, switchToEnglish,
     tick: () => [...timers.values()].forEach(callback => callback()) };
 }
 
@@ -169,3 +181,18 @@ for (const loss of ["blur", "visibility", "disconnect"]) {
     else assert.deepEqual(h.sent.at(-1), { cmd: "jog_stop", axis: "Z" });
   });
 }
+
+test("live JOG status switches language without altering the phase or axis units", () => {
+  const h = setup("continuous");
+  h.press("A");
+  h.jog.onLost();
+  const sent = h.sent.length;
+  assert.equal(h.jog.getPhase(), "fault");
+  assert.equal(h.nodes.jogStatus.textContent, "JOG: STOP NIEPOTWIERDZONY");
+  h.switchToEnglish();
+  assert.equal(h.nodes.jogStatus.textContent, "JOG: STOP UNCONFIRMED");
+  assert.equal(h.jog.getPhase(), "fault");
+  assert.equal(h.jog.canStart(), false);
+  assert.equal(h.nodes.jogSpeedValue.textContent, "10.0 deg/s");
+  assert.equal(h.sent.length, sent);
+});
