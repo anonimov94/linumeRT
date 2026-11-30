@@ -4,10 +4,14 @@ SPDX-License-Identifier: GPL-2.0-or-later
 Model-Author: Claude
 """
 
+from threading import Event
+
 import pytest
+from linumert.access import MAX_FAILURES, AccessStore
 from linumert.cnc import FakeMachine, Mode
 from linumert_webhmi import FakeBackend, Gateway, create_app
 from linumert_webhmi.app import MAX_CLIENTS, MAX_MESSAGE_BYTES
+from linumert_webhmi.roles import WebRoles
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -233,3 +237,142 @@ def test_static_files_are_revalidated(client):  # REQ-QA-03
     response = client.get("/js/connection.js")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-cache"
+
+
+def role_command(socket, command):
+    socket.send_json({"id": 11, **command})
+    for _ in range(20):
+        reply = socket.receive_json()
+        if reply["type"] == "role":
+            assert reply["id"] == 11
+            return reply["role"], reply["code"]
+    pytest.fail("Brak odpowiedzi na zmianę roli")
+
+
+def test_webhmi_role_isolated_and_resets_on_disconnect(gateway, tmp_path):
+    path = tmp_path / "access.sqlite"
+    store = AccessStore(path)
+    store.set_pin("technolog", "5029")
+    store.set_pin("serwis", "6073")
+    client = TestClient(create_app(gateway, TOKEN, access_db=path), base_url=BASE)
+    with connect(client) as first, connect(client) as second:
+        assert hello(first)["access"]["role"] == hello(second)["access"]["role"] == "operator"
+        assert role_command(first, {"cmd": "role_login", "role": "technolog",
+                                    "pin": "5029"}) == ("technolog", "ok")
+        assert role_command(second, {"cmd": "role_logout"}) == ("operator", "ok")
+        assert role_command(first, {"cmd": "role_logout"}) == ("operator", "ok")
+        assert role_command(first, {"cmd": "role_login", "role": "serwis",
+                                    "pin": "6073"}) == ("serwis", "ok")
+    with connect(client) as reconnected:
+        assert hello(reconnected)["access"]["role"] == "operator"
+    assert store.history(action="login")[0][1:3] == ("serwis", "login")
+    assert store.history(action="logout")[0][1:3] == ("technolog", "logout")
+    store.close()
+
+
+def test_webhmi_pin_budget_cannot_reset_on_reconnect(gateway, tmp_path):
+    path = tmp_path / "access.sqlite"
+    store = AccessStore(path)
+    store.set_pin("technolog", "5029")
+    client = TestClient(create_app(gateway, TOKEN, access_db=path), base_url=BASE)
+    for _ in range(MAX_FAILURES):
+        with connect(client) as ws:
+            hello(ws)
+            assert role_command(ws, {"cmd": "role_login", "role": "technolog",
+                                     "pin": "0000"}) == ("operator", "denied")
+    with connect(client) as ws:
+        hello(ws)
+        assert role_command(ws, {"cmd": "role_login", "role": "technolog",
+                                 "pin": "5029"}) == ("operator", "denied")
+    assert len(store.history(action="login.failed")) == MAX_FAILURES
+    assert store.history(action="login.locked")
+    store.close()
+
+
+def test_default_webhmi_has_no_pin_ui(client):
+    with connect(client) as ws:
+        assert "access" not in hello(ws)
+        assert role_command(ws, {"cmd": "role_login", "role": "serwis",
+                                 "pin": "6073"}) == ("operator", "unavailable")
+
+
+
+def test_webhmi_stop_while_pin_is_checked(gateway, tmp_path, monkeypatch):
+    started, release = Event(), Event()
+
+    def slow_pin(_self, role, _request):
+        started.set()
+        assert release.wait(5)
+        return role, "denied"
+
+    monkeypatch.setattr(WebRoles, "change", slow_pin)
+    client = TestClient(create_app(gateway, TOKEN, access_db=tmp_path / "access.sqlite"),
+                        base_url=BASE)
+    with connect(client) as ws:
+        hello(ws)
+        ws.send_json({"id": 11, "cmd": "role_login", "role": "technolog", "pin": "5029"})
+        try:
+            assert started.wait(2)
+            ws.send_json({"id": 12, "cmd": "stop"})
+            for _ in range(20):
+                reply = ws.receive_json()
+                if reply["type"] != "state":
+                    break
+            assert reply == {"type": "ack", "id": 12}
+        finally:
+            release.set()
+
+
+def test_webhmi_offset_commands_require_technologist(gateway, tmp_path, monkeypatch):
+    path = tmp_path / "access.sqlite"
+    store = AccessStore(path)
+    store.set_pin("technolog", "5029")
+    store.close()
+    dispatched = []
+
+    def capture(command, session="local"):
+        dispatched.append((command.cmd, session))
+
+    monkeypatch.setattr(gateway, "execute", capture)
+    client = TestClient(create_app(gateway, TOKEN, access_db=path), base_url=BASE)
+    zero = {"cmd": "work_zero", "axis": "X"}
+    probe = {"cmd": "probe", "axis": "Z", "direction": -1, "probe_distance": 1, "probe_value": 0}
+
+    def reply(ws, command):
+        ws.send_json({"id": 12, **command})
+        for _ in range(20):
+            message = ws.receive_json()
+            if message["type"] in ("ack", "error"):
+                assert message["id"] == 12
+                return message
+        pytest.fail("Brak odpowiedzi na polecenie offsetu")
+
+    for command in (zero, probe):
+        assert client.post("/api/command", headers=HEADERS, json=command).status_code == 403
+    with connect(client) as first, connect(client) as second:
+        hello(first)
+        hello(second)
+        for command in (zero, probe):
+            denied = reply(first, command)
+            assert denied["type"] == "error" and "technologa" in denied["message"]
+        assert role_command(first, {"cmd": "role_login", "role": "technolog",
+                                    "pin": "5029"}) == ("technolog", "ok")
+        assert reply(first, zero)["type"] == "ack"
+        assert reply(second, probe)["type"] == "error"
+        assert role_command(first, {"cmd": "role_logout"}) == ("operator", "ok")
+        assert reply(first, zero)["type"] == "error"
+    assert [command for command, _ in dispatched] == ["work_zero"]
+
+
+def test_webhmi_logout_drops_role_if_audit_is_unavailable(gateway, tmp_path):
+    path = tmp_path / "access.sqlite"
+    store = AccessStore(path)
+    store.set_pin("technolog", "5029")
+    store.close()
+    client = TestClient(create_app(gateway, TOKEN, access_db=path), base_url=BASE)
+    with connect(client) as ws:
+        hello(ws)
+        assert role_command(ws, {"cmd": "role_login", "role": "technolog",
+                                 "pin": "5029"}) == ("technolog", "ok")
+        path.rename(tmp_path / "access.offline")
+        assert role_command(ws, {"cmd": "role_logout"}) == ("operator", "unavailable")

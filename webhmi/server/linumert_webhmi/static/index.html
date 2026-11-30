@@ -38,6 +38,21 @@ Incremental jog: Model-Author: Codex
       </div>
     </header>
 
+    <form id="roleForm" class="mdi-form" hidden>
+      <p id="roleStatus" role="status"></p>
+      <div class="mdi-entry">
+        <label for="roleSelect" data-en="Sign in as">Zaloguj jako</label>
+        <select id="roleSelect">
+          <option value="technolog" data-en="Technologist">Technolog</option>
+          <option value="serwis" data-en="Service">Serwis</option>
+        </select>
+        <label for="rolePin">PIN</label>
+        <input id="rolePin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" required>
+        <button id="roleLogin" type="submit" data-en="Sign in">Zaloguj</button>
+        <button id="roleLogout" type="button" disabled data-en="Sign out">Wyloguj</button>
+      </div>
+    </form>
+
     <div class="banner" id="banner" role="alert" aria-live="polite">
       Połącz z bramą w trybie symulacji. Panel nie jest układem bezpieczeństwa.
     </div>

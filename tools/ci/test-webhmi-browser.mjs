@@ -366,6 +366,49 @@ try {
   await record("16-report-en");
   await language.selectOption("pl");
   await report.getByText(/Oś Y · maksimum w pełnym zapisie: 0,4678 mm/).waitFor();
+  assert.equal(await page.locator("#roleForm").isVisible(), false);
+
+  // Exercise the real controls separately from the gateway's WebSocket role tests.
+  const rolePage = await browser.newPage({ viewport: {width: 1280, height: 768} });
+  const roleState = await readState();
+  await rolePage.routeWebSocket("**/ws", (socket) => {
+    socket.onMessage((raw) => {
+      const data = JSON.parse(String(raw));
+      if (data.auth) {
+        socket.send(JSON.stringify({type: "state", version: 1, state: roleState,
+          access: {role: "operator"}}));
+      } else if (data.cmd === "role_login") {
+        assert.equal(data.pin, "5029");
+        assert.equal(data.role, "technolog");
+        socket.send(JSON.stringify({type: "role", id: data.id, role: "technolog", code: "ok"}));
+      } else if (data.cmd === "role_logout") {
+        socket.send(JSON.stringify({type: "role", id: data.id, role: "operator", code: "ok"}));
+      }
+    });
+  });
+  await rolePage.goto(base, { waitUntil: "domcontentloaded" });
+  await rolePage.locator("#token").fill("configured-role-test-token");
+  await rolePage.locator("#connect").click();
+  const roleStatus = rolePage.locator("#roleStatus");
+  await roleStatus.getByText("Rola karty: Operator", { exact: true }).waitFor();
+  const workZero = rolePage.locator('[data-cmd="work_zero"][data-axis="X"]');
+  assert.equal(await workZero.isEnabled(), false);
+  assert.match(await workZero.getAttribute("title"), /wymaga roli technologa/);
+  await rolePage.locator("#rolePin").fill("5029");
+  await rolePage.locator("#roleLogin").click();
+  await roleStatus.getByText("Rola karty: Technolog", { exact: true }).waitFor();
+  assert.doesNotMatch(await workZero.getAttribute("title") ?? "", /wymaga roli technologa/);
+  assert.equal(await rolePage.locator("#rolePin").inputValue(), "");
+  await rolePage.locator("#operatorLanguage").selectOption("en");
+  await roleStatus.getByText("Tab role: Technologist", { exact: true }).waitFor();
+  const roleScreenshot = "webhmi-g2-17-tab-role-1280.png";
+  await rolePage.screenshot({ path: output + "/" + roleScreenshot, fullPage: true });
+  steps["17-tab-role"] = { viewport: [1280, 768], screenshot: roleScreenshot };
+  await rolePage.locator("#roleLogout").click();
+  await roleStatus.getByText("Tab role: Operator", { exact: true }).waitFor();
+  await rolePage.locator("#disconnect").click();
+  await rolePage.locator("#roleForm").waitFor({state: "hidden"});
+  await rolePage.close();
 } catch (error) {
   for (const page of browser.contexts()[0]?.pages() ?? []) {
     await page.screenshot({ path: output + "/webhmi-g2-failure.png", fullPage: true }).catch(() => {});

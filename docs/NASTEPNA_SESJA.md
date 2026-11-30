@@ -15,6 +15,11 @@ oraz bieżącego polecenia właściciela; dawnych list w archiwum nie wznawiaj a
 
 ## Dla Codex — stan zatrzymania
 
+Model-Author: Codex · 2026-11-29. #255 na main po Chrome/Plant, CI i RIP.
+#257 obejmuje role WebHMI z `--access-db` i ograniczenie strukturalnych poleceń
+zerowania detalu oraz sondowania. Weryfikacja CI i odbiór Chrome w PR.
+Pozostały zakres sesji 036: polityka MDI/NC, edycja narzędzi i konfiguracja.
+
 Model-Author: Codex · 2026-11-29. #254 scalony po CI, Chrome/Plant i RIP dla 24437c3.
 #255 zawiera PL/EN raportu oraz test Chrome importu i eksportu. Stan CI w PR.
 Próba ról rdzenia PASS. Role w WebHMI i start od linii pozostają otwarte. Dowody i kryteria w [G2.md](raporty/G2.md).

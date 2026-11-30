@@ -214,7 +214,24 @@ def run(ini, joint_count, output):
         wait(lambda before=before: position()[0] > before[0] + 0.2, control=control)
         assert abs(position()[1] - expected_y) < 0.01, ("compensation lost", position())
         wait(lambda: s.interp_state == linuxcnc.INTERP_IDLE, control=control)
-        assert s.task_state == linuxcnc.STATE_ON
+        if s.task_state != linuxcnc.STATE_ON:
+            evidence = {
+                "correction": side, "inch": inch,
+                "task_state": s.task_state, "interp_state": s.interp_state,
+                "estop": s.estop, "motion_enabled": bool(hal.get_value("motion.motion-enabled")),
+                "position": position(), "velocity": s.current_vel, "offsets": offsets,
+                "last_snapshot": repr(control.last), "message": control.model.message,
+                "joints": [
+                    {name: joint.get(name) for name in
+                     ("enabled", "fault", "min_hard_limit", "max_hard_limit",
+                      "ferror_current", "ferror_highmark")}
+                    for joint in s.joint[:joint_count]
+                ],
+                "linuxcnc_errors": seen_errors,
+                "completed_cases": rows,
+            }
+            (output / "retract-end-failure.json").write_text(json.dumps(evidence, indent=2))
+            raise AssertionError(f"LinuxCNC left STATE_ON after resumed machining: {evidence}")
         rows.append({"correction": side, "inch": inch, "paused": before,
                      "offset_before": offset_before,
                      "requested_before": requested_before, "requested_after": requested_after,
