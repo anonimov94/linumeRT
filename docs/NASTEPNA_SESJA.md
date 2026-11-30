@@ -16,7 +16,7 @@ oraz bieżącego polecenia właściciela; dawnych list w archiwum nie wznawiaj a
 ## Dla Codex — stan zatrzymania
 
 Model-Author: Codex · 2026-11-30. #257, #260, #261 i #264 są w main po pełnej regresji.
-#263 oczekuje na odbiór launchera Beta z opcją `--ready-file`. Najbliższy odbiór G2
+#263 jest w main po pełnym [RIP i Beta](https://github.com/anonimov94/linumeRT/actions/runs/46394791083). Najbliższy odbiór G2
 obejmuje pozostałe kryteria 038 w rejestrze oraz [próbę pulpitu](raporty/G2/PLAN_ODBIORU.md).
 
 Model-Author: Codex · 2026-11-29. #255 na main po Chrome/Plant, CI i RIP.
