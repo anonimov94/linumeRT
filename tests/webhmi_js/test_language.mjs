@@ -11,13 +11,19 @@ function interfaceWith(storage) {
   const selector = { value: "", addEventListener: (event, handler) => { change = handler; } };
   const child = { textContent: "G54" };
   const label = { dataset: { en: "Axis positions " }, firstChild: { data: "Pozycje osi " }, child };
+  const names = { "aria-label": "Oś sondowania" };
+  const select = {
+    dataset: { enAriaLabel: "Probe axis" }, value: "Z",
+    getAttribute: (name) => names[name],
+    setAttribute: (name, value) => { names[name] = value; },
+  };
   const doc = {
     defaultView: { localStorage: storage },
     getElementById: () => selector,
-    querySelectorAll: () => [label],
+    querySelectorAll: (query) => query === "[data-en]" ? [label] : [select],
   };
   const language = bindLanguage(doc);
-  return { label, selector, language, choose(value) { selector.value = value; change(); } };
+  return { label, selector, select, language, choose(value) { selector.value = value; change(); } };
 }
 
 test("labels switch in both directions and the live child stays in place", () => {
@@ -29,11 +35,16 @@ test("labels switch in both directions and the live child stays in place", () =>
   assert.equal(ui.label.firstChild.data, "Axis positions ");
   assert.equal(ui.label.lang, "en");
   assert.equal(ui.label.child.textContent, "G54");
+  assert.equal(ui.select.getAttribute("aria-label"), "Probe axis");
+  assert.equal(ui.select.lang, "en");
+  assert.equal(ui.select.value, "Z");
   assert.equal(ui.language.text("Połącz ponownie", "Reconnect"), "Reconnect");
   assert.equal(interfaceWith(localStorage).selector.value, "en");
   ui.choose("pl");
   assert.equal(ui.label.firstChild.data, "Pozycje osi ");
   assert.equal(ui.label.lang, "pl");
+  assert.equal(ui.select.getAttribute("aria-label"), "Oś sondowania");
+  assert.equal(ui.select.lang, "pl");
 });
 
 test("disabled storage still allows switching in the active page", () => {

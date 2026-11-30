@@ -10,6 +10,9 @@ export function bindLanguage(doc) {
   const labels = [...doc.querySelectorAll("[data-en]")].map((element) => ({
     element, text: element.firstChild, pl: element.firstChild.data,
   }));
+  const accessibleLabels = [...doc.querySelectorAll("[data-en-aria-label]")].map((element) => ({
+    element, pl: element.getAttribute("aria-label"),
+  }));
   let language = "pl";
 
   function apply(value) {
@@ -17,6 +20,10 @@ export function bindLanguage(doc) {
     selector.value = language;
     for (const { element, text, pl } of labels) {
       text.data = language === "en" ? element.dataset.en : pl;
+      element.lang = language;
+    }
+    for (const { element, pl } of accessibleLabels) {
+      element.setAttribute("aria-label", language === "en" ? element.dataset.enAriaLabel : pl);
       element.lang = language;
     }
   }
