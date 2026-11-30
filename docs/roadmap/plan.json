@@ -607,7 +607,7 @@
       "title": "Język polski i angielski",
       "prompt": "prompts/sesja-037.md",
       "status": "partial",
-      "progress": "Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR. 2026-11-30 Codex: #260 na main. Odczyt pozycji i FERR mm/cal w PL/EN, osie obrotowe w stopniach, zachowana jednostka JOG. Chrome/Plant, CI i powtórka pełnego RIP PASS po przywróceniu podpowiedzi FERR.",
+      "progress": "Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR. 2026-11-30 Codex: #260 na main. Odczyt pozycji i FERR mm/cal w PL/EN, osie obrotowe w stopniach, zachowana jednostka JOG. Chrome/Plant, CI i powtórka pełnego RIP PASS po przywróceniu podpowiedzi FERR. 2026-11-30 Codex: #267–269 rozszerzają PL/EN zerowania, sondy, JOG, telemetrii i listy plików NC. Chrome/Plant potwierdza zachowanie parametrów sondy, przyrost JOG z klawiatury oraz zachowanie wybranego pliku przy zmianie języka.",
       "remaining": [
         "Sprawdzić pozostałe napisy i formaty liczb oraz jednostek poza odebranym odczytem pozycji i FERR, a także dług 007."
       ],
@@ -617,7 +617,10 @@
         "https://github.com/anonimov94/linumeRT/pull/253",
         "https://github.com/anonimov94/linumeRT/pull/254",
         "https://github.com/anonimov94/linumeRT/pull/255",
-        "https://github.com/anonimov94/linumeRT/pull/260"
+        "https://github.com/anonimov94/linumeRT/pull/260",
+        "https://github.com/anonimov94/linumeRT/pull/267",
+        "https://github.com/anonimov94/linumeRT/pull/268",
+        "https://github.com/anonimov94/linumeRT/pull/269"
       ]
     },
     {
