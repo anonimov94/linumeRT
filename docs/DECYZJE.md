@@ -690,3 +690,13 @@ Kod ma używać czytelnych nazw, jawnych jednostek i prostych struktur danych.
 Podział odpowiedzialności LinuxCNC, HAL i aplikacji wynika z `CLAUDE.md`.
 
 PRZYJĘTA.
+
+## Najpierw podstawy i fundamenty — decyzja właściciela 2026-11-30
+
+Model-Author: Codex · PRZYJĘTA.
+
+Do udokumentowanego odbioru G0–G2 w pełnym linumeRT realizujemy prace wymagane
+przez kryteria tych bramek oraz usuwamy ich blokery. Funkcje zbędne do odbioru
+odkładamy, aby ograniczyć powtórne integracje i skrócić drogę do działającej
+wersji operatorskiej. Zasada wyboru zadań obowiązuje zgodnie z
+[regułami współpracy](WSPOLPRACA_MODELI.md#najpierw-podstawy-i-fundamenty).

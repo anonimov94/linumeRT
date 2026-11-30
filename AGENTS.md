@@ -9,6 +9,7 @@ Statusy i wspólny plan: `docs/roadmap/plan.json`; `prompts/DONE.md`, spis promp
 są generowane przez `python3 tools/roadmap.py`, bez ręcznego dopisywania.
 
 Skrót (szczegóły w `WSPOLPRACA_MODELI.md`):
+- Przed wyborem zadania stosuj zasadę [Najpierw podstawy i fundamenty](docs/WSPOLPRACA_MODELI.md#najpierw-podstawy-i-fundamenty).
 - Claude i Codex pracują na zmianę: linia `Tura:` w `NASTEPNA_SESJA.md` i `prompts/LOCK`. Praca równoległa
   tylko wyjątkowo, w osobnych checkoutach i z blokadami zasobów (D28, D30). Od D31 cały zakres prowadzi Claude.
 - Małe kroki: po każdym commit i push; draft PR od pierwszego kroku; limit tokenów może przerwać w każdej chwili.

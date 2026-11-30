@@ -5,6 +5,24 @@ Model-Author: Claude · 2026-10-18. **Jedyne źródło zasad współpracy.** `AG
 osobny commit + wpis w `docs/DECYZJE.md` (sekcja decyzji właściciela). Powód wersji 2: limity tokenów często przerywają
 sesje, więc pracujemy małymi krokami, z częstym pushem i jawnym przekazaniem tury.
 
+## Najpierw podstawy i fundamenty
+
+Model-Author: Codex · decyzja właściciela 2026-11-30.
+
+**Do czasu udokumentowanego odbioru G0, G1 i G2 w pełnym linumeRT obowiązuje zakaz
+rozpoczynania i rozwijania funkcji zbędnych do domknięcia tych bramek.**
+Pracuj nad najwcześniejszym otwartym kryterium według [roadmapy](roadmap/plan.json).
+Przed rozpoczęciem zadania wskaż ID sesji i konkretne kryterium odbioru albo
+usterkę, która je blokuje. Dopuszczalny zakres obejmuje implementację wymaganą
+przez to kryterium, usunięcie blokera i przygotowanie dowodu odbioru.
+
+Odłóż funkcje późniejszych etapów, dodatkowe skórki, prototypy i optymalizacje,
+które nie są potrzebne do wskazanego kryterium. Zapisz pomysł w istniejącym
+planie. Jeżeli odbiór czeka na czynność zewnętrzną, zajmij się innym dostępnym
+kryterium z zakresu G0–G2 i zapisz, od czego zależy zamknięcie blokady.
+O zakończeniu fundamentów decydują wyniki wszystkich wymaganych prób
+i przeglądów, zapisane w dokumentacji odbioru.
+
 ## Bezwzględna reguła zespołów i raportów — polecenie właściciela 2026-10-27
 
 Model-Author: Codex. **Przy organizowaniu zespołu modeli i raportów (np. issue #181)
