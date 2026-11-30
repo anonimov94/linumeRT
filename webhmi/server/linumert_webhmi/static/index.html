@@ -32,7 +32,7 @@ Incremental jog: Model-Author: Codex
         <a class="job-link" href="#jobPanel" data-en="CAM job">Zadanie CAM</a>
         <span id="connectionStatus" class="status-tag offline" role="status">ROZŁĄCZONO</span>
         <label for="token" data-en="GATEWAY TOKEN">TOKEN BRAMY</label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Token sesji" aria-label="Token dostępu WebHMI">
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Token sesji" aria-label="Token dostępu WebHMI" data-en-aria-label="WebHMI access token">
         <button id="connect" class="primary" data-en="Connect">Połącz</button>
         <button id="disconnect" disabled data-en="Disconnect">Rozłącz</button>
       </div>
@@ -120,9 +120,9 @@ Incremental jog: Model-Author: Codex
           <span class="small-tag">LIMIT 30 FPS</span>
         </div>
         <div class="view-container">
-          <canvas id="scene" aria-label="Siatka stołu XY i położenie narzędzia XYZ" role="img"></canvas>
-          <div id="glMessage" class="canvas-message" hidden>WebGL niedostępny: wyświetlanie 3D wyłączone.</div>
-          <div class="view-legend"><span class="legend-line"></span> Stół XY <span class="legend-tool"></span> Narzędzie XYZ</div>
+          <canvas id="scene" aria-label="Siatka stołu XY i położenie narzędzia XYZ" data-en-aria-label="XY table grid and XYZ tool position" role="img"></canvas>
+          <div id="glMessage" class="canvas-message" hidden data-en="WebGL is unavailable. The 3D view is disabled.">WebGL niedostępny: wyświetlanie 3D wyłączone.</div>
+          <div class="view-legend"><span class="legend-line"></span> <span data-en="XY table">Stół XY</span> <span class="legend-tool"></span> <span data-en="XYZ tool">Narzędzie XYZ</span></div>
         </div>
         <div class="coordinates" id="toolCoordinates">X — · Y — · Z —</div>
       </section>
@@ -133,16 +133,16 @@ Incremental jog: Model-Author: Codex
           <span class="small-tag" id="schemaLabel">SCHEMA —</span>
         </div>
         <dl class="telemetry">
-          <div><dt>Tryb</dt><dd id="modeState">—</dd></div>
-          <div><dt>Stan zadania</dt><dd id="taskState">—</dd></div>
+          <div><dt data-en="Mode">Tryb</dt><dd id="modeState">—</dd></div>
+          <div><dt data-en="Task state">Stan zadania</dt><dd id="taskState">—</dd></div>
           <div><dt>Interpreter</dt><dd id="interpState">—</dd></div>
-          <div><dt>Feed override</dt><dd id="feedOverride">—</dd></div>
-          <div><dt>Rapid override</dt><dd id="rapidOverride">—</dd></div>
-          <div><dt>Spindle override</dt><dd id="spindleOverride">—</dd></div>
-          <div><dt>Wrzeciono</dt><dd id="spindleState">—</dd></div>
-          <div><dt>Narzędzie</dt><dd id="toolState">—</dd></div>
-          <div><dt>Program / linia</dt><dd id="programState">—</dd></div>
-          <div><dt>Wersja stanu</dt><dd id="versionState">—</dd></div>
+          <div><dt data-en="Feed override">Korekta posuwu</dt><dd id="feedOverride">—</dd></div>
+          <div><dt data-en="Rapid override">Korekta ruchu szybkiego</dt><dd id="rapidOverride">—</dd></div>
+          <div><dt data-en="Spindle override">Korekta obrotów wrzeciona</dt><dd id="spindleOverride">—</dd></div>
+          <div><dt data-en="Spindle">Wrzeciono</dt><dd id="spindleState">—</dd></div>
+          <div><dt data-en="Tool">Narzędzie</dt><dd id="toolState">—</dd></div>
+          <div><dt data-en="Program / line">Program / linia</dt><dd id="programState">—</dd></div>
+          <div><dt data-en="State version">Wersja stanu</dt><dd id="versionState">—</dd></div>
         </dl>
       </section>
 
@@ -156,7 +156,7 @@ Incremental jog: Model-Author: Codex
           <button data-cmd="power_off" disabled data-en="Power off">Zasilanie OFF</button>
         </div>
         <div class="command-group">
-          <span class="group-title">TRYB</span>
+          <span class="group-title" data-en="MODE">TRYB</span>
           <button data-mode="manual" disabled>MANUAL</button>
           <button data-mode="mdi" disabled>MDI</button>
           <button data-mode="auto" disabled>AUTO</button>
@@ -182,8 +182,8 @@ Incremental jog: Model-Author: Codex
           <button type="button" id="probeRun" disabled data-en="Probe">Sonduj</button>
         </div>
         <div class="command-group program-open">
-          <label for="programSelect" class="group-title">PROGRAM (KATALOG PROGRAM_PREFIX)</label>
-          <select id="programSelect" aria-label="Plik programu" disabled><option value="">— brak plików —</option></select>
+          <label for="programSelect" class="group-title" data-en="PROGRAM (PROGRAM_PREFIX DIRECTORY)">PROGRAM (KATALOG PROGRAM_PREFIX)</label>
+          <select id="programSelect" aria-label="Plik programu" data-en-aria-label="Program file" disabled><option value="">— brak plików —</option></select>
           <button type="button" id="programOpen" disabled data-en="Load">Wczytaj</button>
         </div>
         <form id="mdiForm" class="mdi-form">
@@ -304,15 +304,15 @@ Incremental jog: Model-Author: Codex
           <div><div class="eyebrow" data-en="05 / DIAGNOSTICS">05 / DIAGNOSTYKA</div><h2 id="errorsTitle" data-en="Messages and errors">Komunikaty i błędy</h2></div>
         </div>
         <div id="commandResult" class="command-result" role="status" aria-live="polite">Brak wysłanych poleceń.</div>
-        <div class="diagnostic-metrics" aria-label="Metryki komunikacji">
+        <div class="diagnostic-metrics" aria-label="Metryki komunikacji" data-en-aria-label="Communication metrics">
           <div data-en="State updates: ">Pakiety: <strong id="stateRate">0.0 stanów/s</strong></div>
           <div data-en="State age: ">Wiek stanu: <strong id="stateAge">BRAK</strong></div>
           <div data-en="Last ACK: ">Ostatnie ACK: <strong id="ackLatency">—</strong></div>
         </div>
-        <div id="lamps" class="diagnostic-lamps" aria-label="Lampki diagnostyczne" role="group"></div>
+        <div id="lamps" class="diagnostic-lamps" aria-label="Lampki diagnostyczne" data-en-aria-label="Diagnostic indicators" role="group"></div>
         <div class="diagnostic-toolbar">
           <label for="logFilter" data-en="Event log:">Dziennik zdarzeń:</label>
-          <select id="logFilter" aria-label="Filtr poziomu dziennika">
+          <select id="logFilter" aria-label="Filtr poziomu dziennika" data-en-aria-label="Event log level filter">
             <option value="all" data-en="All events">Wszystkie</option>
             <option value="warn" data-en="Warnings and alarms">Ostrzeżenia i alarmy</option>
             <option value="alarm" data-en="Alarms only">Tylko alarmy</option>
@@ -320,7 +320,7 @@ Incremental jog: Model-Author: Codex
           <button type="button" id="logClear" data-en="Clear">Wyczyść</button>
           <button type="button" id="logExport" data-en="Export TXT">Eksport TXT</button>
         </div>
-        <ol id="eventLog" class="event-log" aria-label="Dziennik zdarzeń z godziną"></ol>
+        <ol id="eventLog" class="event-log" aria-label="Dziennik zdarzeń z godziną" data-en-aria-label="Event log with timestamps"></ol>
         <div class="diagnostic-errors"><strong data-en="Current gateway and CNC errors">Aktualne błędy bramy i CNC</strong>
           <ul id="errors" class="error-list"><li>Brak danych diagnostycznych.</li></ul>
         </div>
@@ -329,7 +329,7 @@ Incremental jog: Model-Author: Codex
 
     <footer>
       <span>linumeRT // CYBERDECK / PROOF OF CONCEPT</span>
-      <strong>Nie jest to system bezpieczeństwa. E-STOP sprzętowy i watchdog HAL są wymagane na maszynie.</strong>
+      <strong data-en="This is not a safety system. The machine requires a hardware E-STOP and a HAL watchdog.">Nie jest to system bezpieczeństwa. E-STOP sprzętowy i watchdog HAL są wymagane na maszynie.</strong>
     </footer>
   </div>
 </body>

@@ -127,6 +127,9 @@ try {
   await page.reload();
   await englishControls.waitFor();
   assert.equal(await language.inputValue(), "en");
+  await page.getByText("Feed override", { exact: true }).waitFor();
+  await page.getByRole("combobox", { name: "Program file", exact: true }).waitFor();
+  assert.equal(await page.locator('#programSelect option[value=""]').textContent(), "— no files —");
   await record("00-language-en");
   await language.selectOption("pl");
   await page.getByRole("heading", { name: "Sterowanie", exact: true }).waitFor();
@@ -265,6 +268,15 @@ try {
   await record("04-work-zero", { workOffset: zero.work_offset, axes: zero.axes });
 
   const program = "linumert_g2_odbior.ngc";
+  const programList = page.locator("#programSelect");
+  const programPlaceholder = programList.locator('option[value=""]');
+  await programList.selectOption(program);
+  await language.selectOption("pl");
+  assert.equal(await programPlaceholder.textContent(), "— wybierz plik —");
+  assert.equal(await programList.inputValue(), program);
+  await language.selectOption("en");
+  assert.equal(await programPlaceholder.textContent(), "— select a file —");
+  assert.equal(await programList.inputValue(), program);
   await openProgram(program);
   await page.locator("#programState").getByText(/linumert_g2_odbior\.ngc/).waitFor();
   await record("05-program");
