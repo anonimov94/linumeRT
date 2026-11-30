@@ -2217,3 +2217,10 @@ telemetria oraz lista programów NC. Chrome/Plant PASS dla każdego PR.
 Testy sprawdzają zachowanie wpisanych parametrów i wybranego pliku oraz ruch JOG
 z klawiatury w EN. Dowody Chrome i RIP w [G2.md](raporty/G2.md).
 Otwarty jest pozostały zakres 037, odbiór docelowego pulpitu i niezależny przegląd ekranów.
+
+## 028–029 — Rozliczenie kompozycji WebHMI i obsługi ręcznej · 2026-11-30 · Codex
+
+Model-Author: Codex. Uzgodniono zakres 028 z decyzją o WebHMI jako aktywnym ekranie.
+Powiązano dowody Chrome dla 1280×768 i klawiaturowego JOG oraz osobny wynik
+wirtualnego MPG z rejestrem sesji i raportem G2. Próba docelowego pulpitu,
+niezależny przegląd i ręczny odbiór G1 pozostają otwarte.
