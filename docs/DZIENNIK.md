@@ -2203,3 +2203,9 @@ Dalej rozliczenie kryteriów 028–037 i niezależny przegląd ekranów. NIEZWER
 - #255: raport PL/EN, próba lokalna z osią Y i eksportem bajt w bajt PASS. Odbiór Chrome w kontrolach PR.
 - Macierz ról wspólnego rdzenia PASS. Przegląd bramy potwierdził, że odbiór ról WebHMI jest otwarty.
 - Pozostają uprawnienia WebHMI, odbiór startu od linii, docelowego pulpitu i niezależny przegląd ekranów.
+
+## 038 — Scalenia uprawnień, odczytu i podglądu wznowienia · 2026-11-30 · Codex
+- Model-Author: Codex. #257, #260, #261, #264 scalone po CI i pełnej regresji LinuxCNC RIP.
+- #260 PASS także w Chrome po poprawce FERR. Pierwszy RIP #260 zatrzymał się przed MPG na łączu Plant, powtórka PASS.
+- #262 dodaje protokół klawiatury docelowego pulpitu. Ręczny wynik i niezależny przegląd ekranów są otwarte.
+- #263: launcher Beta przyjmuje `--ready-file`. Odbiór integracyjny w PR.
