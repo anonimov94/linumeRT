@@ -109,7 +109,7 @@ export function createLog(text = (pl) => pl) {
   });
   exportButton.addEventListener("click", exportText);
 
-  function lamps(state, connected, fresh, jogStatus) {
+  function lamps(state, connected, fresh, jogPhase) {
     const axes = Array.isArray(state?.axes) ? state.axes : [];
     const pending = Array.isArray(state?.jog_stop_pending) ? state.jog_stop_pending : [];
     const moving = Array.isArray(state?.jog_active) ? state.jog_active : [];
@@ -117,6 +117,18 @@ export function createLog(text = (pl) => pl) {
     const stale = !connected || !fresh || !state;
     const lamp = (name, level, text) => ({ name, level, text });
     const unknown = (name) => lamp(name, "warn", text("NIEAKTUALNE", "STALE"));
+    let jog = lamp("JOG", "info", text("BEZ RUCHU", "STATIONARY"));
+    if (pending.length) {
+      jog = lamp("JOG", "alarm", text("STOP OCZEKUJE: ", "STOP PENDING: ") + pending.join(", "));
+    } else if (jogPhase === "fault") {
+      jog = lamp("JOG", "alarm", text("STOP NIEPOTWIERDZONY", "STOP UNCONFIRMED"));
+    } else if (moving.length) {
+      jog = lamp("JOG", "warn", text("RUCH: ", "MOVING: ") + moving.join(", "));
+    } else if (jogPhase === "moving") {
+      jog = lamp("JOG", "warn", text("RUCH", "MOVING"));
+    } else if (jogPhase === "stopping") {
+      jog = lamp("JOG", "warn", text("ZATRZYMYWANIE", "STOPPING"));
+    }
     const items = [
       lamp(text("ŁĄCZE", "LINK"), !connected ? "alarm" : fresh ? "info" : "warn",
         !connected ? "OFFLINE" : fresh ? "ONLINE" : text("NIEAKTUALNE", "STALE")),
@@ -132,12 +144,7 @@ export function createLog(text = (pl) => pl) {
       stale ? unknown(text("KRAŃCÓWKI", "LIMIT SWITCHES")) : lamp(text("KRAŃCÓWKI", "LIMIT SWITCHES"), axes.some(a => a.limit_hit) ? "alarm" : "info",
         axes.some(a => a.limit_hit) ? text("AKTYWNE: ", "ACTIVE: ") +
           axes.filter(a => a.limit_hit).map(a => a.name).join(", ") : text("BRAK AKTYWNYCH", "NONE ACTIVE")),
-      stale ? unknown("JOG") : lamp("JOG",
-        pending.length || String(jogStatus).includes("NIEPOTWIERDZONY") ? "alarm" :
-          moving.length || String(jogStatus).includes("ZATRZYMYWANIE") ? "warn" : "info",
-        pending.length ? text("STOP OCZEKUJE: ", "STOP PENDING: ") + pending.join(", ") :
-          moving.length ? text("RUCH: ", "MOVING: ") + moving.join(", ") : String(jogStatus).includes("ZATRZYMYWANIE") ?
-            text("ZATRZYMYWANIE", "STOPPING") : text("BEZ RUCHU", "STATIONARY")),
+      stale ? unknown("JOG") : jog,
       stale ? unknown(text("BŁĘDY", "ERRORS")) : lamp(text("BŁĘDY", "ERRORS"),
         errs.length || state.gateway_error ? "alarm" : "info",
         state.gateway_error ? text("BŁĄD BRAMY", "GATEWAY ERROR") : errs.length ? text("AKTYWNE: ", "ACTIVE: ") + errs.length : text("BRAK", "NONE")),

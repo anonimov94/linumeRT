@@ -251,10 +251,12 @@ try {
   await record("03-jog", jogOut);
 
   await page.setViewportSize({ width: 1920, height: 1080 });
+  await language.selectOption("en");
+  await page.getByRole("combobox", { name: "Jog increment", exact: true }).waitFor();
+  await page.locator("#jogStatus").getByText("JOG: STATIONARY", { exact: true }).waitFor();
+  assert.equal(await page.locator("#jogIncrement").inputValue(), "1");
   const jogBack = await jogY("minus", "Enter", jogOut.yAfter, { blur: true });
   await record("03-jog-blur", jogBack);
-
-  await language.selectOption("en");
   await page.getByText("SET WORK ZERO (G10 L20, ACTIVE COORDINATE SYSTEM)", { exact: true }).waitFor();
   await button("work_zero").filter({ hasText: "XYZ = 0" }).click();
   await page.locator("#commandResult").getByText(/ACKNOWLEDGED \[work_zero\]/).waitFor();

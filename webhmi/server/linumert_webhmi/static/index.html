@@ -97,18 +97,18 @@ Incremental jog: Model-Author: Codex
           </table>
         </div>
         <div class="jog-controls">
-          <label for="jogSpeed">Prędkość jogu <strong id="jogSpeedValue">10.0 mm/s</strong></label>
+          <label for="jogSpeed" data-en="Jog speed ">Prędkość jogu <strong id="jogSpeedValue">10.0 mm/s</strong></label>
           <input id="jogSpeed" type="range" min="0" max="50" step="0.5" value="10">
-          <label for="jogIncrement">Przyrost
-            <select id="jogIncrement" aria-label="Przyrost jogu">
-              <option value="continuous">Ciągły</option>
-              <option value="0.001">0,001</option>
-              <option value="0.01">0,01</option>
-              <option value="0.1">0,1</option>
+          <label for="jogIncrement" data-en="Increment ">Przyrost
+            <select id="jogIncrement" aria-label="Przyrost jogu" data-en-aria-label="Jog increment">
+              <option value="continuous" data-en="Continuous">Ciągły</option>
+              <option value="0.001" data-en="0.001">0,001</option>
+              <option value="0.01" data-en="0.01">0,01</option>
+              <option value="0.1" data-en="0.1">0,1</option>
               <option value="1">1</option>
             </select> <span id="jogIncrementUnit">mm</span>
           </label>
-          <span class="hint">Przytrzymaj − / + albo Spację lub Enter na wybranym przycisku JOG. Przyrost wykonuje jeden krok do zwolnienia; kolejne naciśnięcie wykonuje następny. Zwolnienie lub utrata fokusu zatrzymuje ruch. Nadzór co 150 ms.</span>
+          <span class="hint" data-en="Hold − / +, or press and hold Space or Enter on the focused JOG button. Incremental JOG makes one step per press. Release the key or button or move focus away to stop. Monitoring interval: 150 ms.">Przytrzymaj − / + albo Spację lub Enter na wybranym przycisku JOG. Przyrost wykonuje jeden krok do zwolnienia; kolejne naciśnięcie wykonuje następny. Zwolnienie lub utrata fokusu zatrzymuje ruch. Nadzór co 150 ms.</span>
           <span id="jogStatus" class="small-tag">JOG: BEZ RUCHU</span>
           <span id="jogLockReason" class="hint" role="status"></span>
         </div>

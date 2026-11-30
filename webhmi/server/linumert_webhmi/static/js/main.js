@@ -43,7 +43,7 @@ function refreshDiagnostics() {
   const now = Date.now();
   stateReceipts = stateReceipts.filter((time) => now - time < 1000);
   journal.metrics(stateReceipts.length, age(), lastAckMs);
-  journal.lamps(state, connection.ready(), fresh(), $("jogStatus").textContent);
+  journal.lamps(state, connection.ready(), fresh(), jog.getPhase());
 }
 
 function result(pl, kind = "", en = pl) {
@@ -352,7 +352,7 @@ for (const [element, cmd] of [
 }
 jobs = createJobs((path, options) => connection.request(path, options), language);
 jog = createJog({
-  send,
+  send, language,
   ready: () => connection.ready(),
   mayJog: (axis) => {
     const rule = access("jog");
@@ -474,6 +474,7 @@ window.addEventListener("pagehide", () => {
 $("operatorLanguage").addEventListener("change", () => {
   if (!state?.read_only) renderAlarms(state?.alarms);
   journal.refreshLanguage();
+  jog.refreshLanguage();
   jobs.refreshReportLanguage();
   renderRole();
   language.render($("connectionStatus"), ...linkText);
