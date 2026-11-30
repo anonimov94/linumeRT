@@ -93,25 +93,31 @@ def test_refuses_missing_model_or_collision(fault):
         preview_reentry(engine, [(-5, 0, -2), (5, 0, -2)], 1)
 
 
-@pytest.mark.parametrize("state,codes,ok", [(3, [170, 400, 800], True),
-                                          (2, [170], False), (3, [330], False)])
-def test_live_preview_dispatch_has_no_command_channel(capsys, state, codes, ok):
-    from linumert_sim.engine import Sample
+def _resume_live():
     from linumert_sim.live import Live
 
     live = Live.__new__(Live)
-    live.engine = _engine()
-    live.to_mm = 1.0  # This fixture constructs a metric instance without __init__.
-    live.file = "one.ngc"
+    live.engine, live.file, live.to_mm = _engine(), "one.ngc", 1.0
     live._resume_trace, live._resume_key, live._resume_time = [], None, None
-    live.record_resume_sample(Sample(0, (-5, 0, 38), 1))
-    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1))
-    live.stat = SimpleNamespace(poll=Mock(), interp_state=state, gcodes=codes, file=live.file,
-                                actual_position=(5, 0, 38), spindle=[], motion_type=2,
-                                motion_line=10, current_line=10, tool_in_spindle=1)
-    live.lc = SimpleNamespace(INTERP_IDLE=1, INTERP_PAUSED=3, command=Mock(
-        side_effect=AssertionError("Nie wolno sterować CNC z symulacji")))
+    live.lc = SimpleNamespace(MODE_AUTO=2, INTERP_IDLE=1, INTERP_PAUSED=3)
+    live.stat = SimpleNamespace(poll=Mock(), task_mode=2, interp_state=2, gcodes=[170],
+                                file=live.file, actual_position=(5, 0, 38), spindle=[],
+                                motion_type=2, motion_line=10, current_line=10, tool_in_spindle=1)
     live.ini = configparser.ConfigParser()
+    return live
+
+
+@pytest.mark.parametrize("state,codes,ok", [(3, [170, 400, 800], True),
+                                          (1, [170, 400, 800], True),
+                                          (2, [170], False), (3, [330], False)])
+def test_live_preview_dispatch_has_no_command_channel(capsys, state, codes, ok):
+    from linumert_sim.engine import Sample
+
+    live = _resume_live()
+    live.lc.command = Mock(side_effect=AssertionError("Nie wolno sterować CNC z symulacji"))
+    live.record_resume_sample(Sample(0, (-5, 0, 38), 1, line=10))
+    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1, line=10))
+    live.stat.interp_state, live.stat.gcodes = state, codes
     live.command({"cmd": "resume_preview"})
     result = json.loads(capsys.readouterr().out.strip())
     assert result["ev"] == "resume_preview" and result["ok"] == ok
@@ -121,18 +127,13 @@ def test_live_preview_dispatch_has_no_command_channel(capsys, state, codes, ok):
 @pytest.mark.parametrize("machine_file,tool", [("two.ngc", 1), ("one.ngc", 2)])
 def test_live_preview_refuses_trace_from_another_program_or_tool(capsys, machine_file, tool):
     from linumert_sim.engine import Sample
-    from linumert_sim.live import Live
 
-    live = Live.__new__(Live)
-    live.engine, live.file, live.to_mm = _engine(), "one.ngc", 1.0
+    live = _resume_live()
     live.engine.tools[2] = live.engine.tools[1]
-    live._resume_trace, live._resume_key, live._resume_time = [], None, None
-    live.record_resume_sample(Sample(0, (-5, 0, 38), 1))
-    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1))
-    live.stat = SimpleNamespace(poll=Mock(), interp_state=3, gcodes=[170], file=machine_file,
-                                actual_position=(5, 0, 38), spindle=[], motion_type=2,
-                                motion_line=10, current_line=10, tool_in_spindle=tool)
-    live.lc = SimpleNamespace(INTERP_IDLE=1, INTERP_PAUSED=3)
+    live.record_resume_sample(Sample(0, (-5, 0, 38), 1, line=10))
+    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1, line=10))
+    live.stat.interp_state = live.lc.INTERP_PAUSED
+    live.stat.file, live.stat.tool_in_spindle = machine_file, tool
     live.command({"cmd": "resume_preview"})
     result = json.loads(capsys.readouterr().out.strip())
     assert not result["ok"] and "innego programu lub narzędzia" in result["text"]
@@ -140,21 +141,57 @@ def test_live_preview_refuses_trace_from_another_program_or_tool(capsys, machine
 
 def test_resume_history_resets_on_tool_file_rapid_or_sampling_gap():
     from linumert_sim.engine import Sample
-    from linumert_sim.live import Live
 
-    live = Live.__new__(Live)
-    live.engine, live.file = _engine(), "one.ngc"
-    live._resume_trace, live._resume_key, live._resume_time = [], None, None
-    live.record_resume_sample(Sample(0, (0, 0, 38), 1))
-    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1))
+    live = _resume_live()
+    live.record_resume_sample(Sample(0, (0, 0, 38), 1, line=10))
+    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1, line=10))
     assert len(live._resume_trace) == 2
     live.file = "two.ngc"
-    live.record_resume_sample(Sample(0.2, (6, 0, 38), 1))
+    live.record_resume_sample(Sample(0.2, (6, 0, 38), 1, line=10))
     assert live._resume_trace == [(6, 0, -2)]
-    live.record_resume_sample(Sample(2, (7, 0, 38), 1))
+    live.record_resume_sample(Sample(2, (7, 0, 38), 1, line=10))
     assert live._resume_trace == [(7, 0, -2)]
-    live.record_resume_sample(Sample(2.1, (8, 0, 38), 1, motion="rapid"))
+    live.stat.motion_type = 1
+    live.record_resume_sample(Sample(2.1, (8, 0, 38), 1, motion="rapid", line=11))
     assert live._resume_trace == []
     live.record_resume_sample(Sample(2.2, (9, 0, 38), 0))
     assert live._resume_trace == []
 
+
+def test_resume_history_freezes_on_abort_and_starts_fresh_on_next_auto_run():
+    from linumert_sim.engine import Sample
+
+    live = _resume_live()
+    live.record_resume_sample(Sample(0, (0, 0, 38), 1, line=10))
+    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1, line=10))
+    live.stat.interp_state, live.stat.motion_type = live.lc.INTERP_IDLE, 0
+    live.record_resume_sample(Sample(0.2, (5.1, 0, 38), 1))
+    live.record_resume_sample(Sample(2, (5.1, 0, 38), 1))
+    assert live._resume_trace == [(0, 0, -2), (5, 0, -2)]
+
+    live.stat.interp_state, live.stat.motion_type = 2, 3
+    live.record_resume_sample(Sample(2.1, (5.2, 0, 38), 1, line=11))
+    assert live._resume_trace == [(5.2, 0, -2)]
+
+
+@pytest.mark.parametrize("mode,motion_type,line", [(1, 2, 10), (2, 5, 10), (2, 2, 0)])
+def test_resume_history_excludes_manual_motion_probe_and_unknown_line(mode, motion_type, line):
+    from linumert_sim.engine import Sample
+
+    live = _resume_live()
+    live.record_resume_sample(Sample(0, (0, 0, 38), 1, line=10))
+    live.stat.task_mode, live.stat.motion_type = mode, motion_type
+    live.record_resume_sample(Sample(0.1, (1, 0, 38), 1, line=line))
+    assert live._resume_trace == []
+
+
+def test_resume_preview_refuses_manual_mode_before_the_next_sample(capsys):
+    from linumert_sim.engine import Sample
+
+    live = _resume_live()
+    live.record_resume_sample(Sample(0, (-5, 0, 38), 1, line=10))
+    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1, line=10))
+    live.stat.task_mode, live.stat.interp_state = 1, live.lc.INTERP_IDLE
+    live.command({"cmd": "resume_preview"})
+    result = json.loads(capsys.readouterr().out.strip())
+    assert not result["ok"] and "AUTO" in result["text"]

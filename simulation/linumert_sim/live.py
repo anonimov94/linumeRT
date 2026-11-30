@@ -322,6 +322,8 @@ class Live:
 
         try:
             self.stat.poll()
+            if self.stat.task_mode != self.lc.MODE_AUTO:
+                raise ResumeRefused("Podgląd powrotu jest dostępny w trybie AUTO.")
             if self.stat.interp_state not in (self.lc.INTERP_IDLE, self.lc.INTERP_PAUSED):
                 raise ResumeRefused("Najpierw wstrzymaj program.")
             blocked = {180, 190, 330, 331, 410, 420, 730, 760, *range(810, 900, 10)}
@@ -337,7 +339,6 @@ class Live:
             path = list(self._resume_trace)
             if not path or math.dist(path[-1], tip) > 0.25:
                 raise ResumeRefused("Brak aktualnego śladu cięcia w punkcie zatrzymania.")
-            path.append(tip)
             settings = ResumeSettings(**{key: float(ini_value(
                 self.ini, "LINUMERT", setting, str(default))) for key, setting, default in (
                     ("overlap", "RESUME_OVERLAP", 2), ("clearance", "RESUME_CLEARANCE", 1),
@@ -358,14 +359,27 @@ class Live:
     def record_resume_sample(self, sample) -> None:
         cutter = self.engine.tools.get(sample.tool)
         key = self._resume_context(self.file, sample.tool, cutter) if cutter else None
-        if key != self._resume_key or (self._resume_time is not None and
-                                       sample.t - self._resume_time > 1):
+        if key != self._resume_key or key is None or self.stat.task_mode != self.lc.MODE_AUTO:
             self._resume_trace.clear()
-        self._resume_key, self._resume_time = key, sample.t
-        if cutter is None or sample.motion != "feed":
+            self._resume_time = None
+        self._resume_key = key
+        if key is None or self.stat.task_mode != self.lc.MODE_AUTO:
+            return
+
+        tip = (*sample.nose[:2], sample.nose[2] - cutter.gauge)
+        if self.stat.interp_state in (self.lc.INTERP_IDLE, self.lc.INTERP_PAUSED):
+            # Retain the cut endpoint, but never add motion after the interpreter stops.
+            if self._resume_trace and math.dist(self._resume_trace[-1], tip) > 0.25:
+                self._resume_trace.clear()
+            if self.stat.interp_state == self.lc.INTERP_IDLE:
+                self._resume_time = None
+            return
+        if self._resume_time is None or sample.t - self._resume_time > 1:
+            self._resume_trace.clear()
+        self._resume_time = sample.t
+        if self.stat.motion_type not in (2, 3) or sample.line <= 0:
             self._resume_trace.clear()
             return
-        tip = (*sample.nose[:2], sample.nose[2] - cutter.gauge)
         if not self._resume_trace or math.dist(self._resume_trace[-1], tip) >= 0.05:
             self._resume_trace.append(tip)
             del self._resume_trace[:-5000]
@@ -444,4 +458,3 @@ if __name__ == "__main__":
 
 
 __all__ = ["Live", "Machine", "main"]
-
