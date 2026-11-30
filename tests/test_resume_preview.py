@@ -96,13 +96,17 @@ def test_refuses_missing_model_or_collision(fault):
 @pytest.mark.parametrize("state,codes,ok", [(3, [170, 400, 800], True),
                                           (2, [170], False), (3, [330], False)])
 def test_live_preview_dispatch_has_no_command_channel(capsys, state, codes, ok):
+    from linumert_sim.engine import Sample
     from linumert_sim.live import Live
 
     live = Live.__new__(Live)
     live.engine = _engine()
     live.to_mm = 1.0  # This fixture constructs a metric instance without __init__.
-    live._resume_trace = [(-5, 0, -2), (5, 0, -2)]
-    live.stat = SimpleNamespace(poll=Mock(), interp_state=state, gcodes=codes,
+    live.file = "one.ngc"
+    live._resume_trace, live._resume_key, live._resume_time = [], None, None
+    live.record_resume_sample(Sample(0, (-5, 0, 38), 1))
+    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1))
+    live.stat = SimpleNamespace(poll=Mock(), interp_state=state, gcodes=codes, file=live.file,
                                 actual_position=(5, 0, 38), spindle=[], motion_type=2,
                                 motion_line=10, current_line=10, tool_in_spindle=1)
     live.lc = SimpleNamespace(INTERP_IDLE=1, INTERP_PAUSED=3, command=Mock(
@@ -112,6 +116,26 @@ def test_live_preview_dispatch_has_no_command_channel(capsys, state, codes, ok):
     result = json.loads(capsys.readouterr().out.strip())
     assert result["ev"] == "resume_preview" and result["ok"] == ok
     live.lc.command.assert_not_called()
+
+
+@pytest.mark.parametrize("machine_file,tool", [("two.ngc", 1), ("one.ngc", 2)])
+def test_live_preview_refuses_trace_from_another_program_or_tool(capsys, machine_file, tool):
+    from linumert_sim.engine import Sample
+    from linumert_sim.live import Live
+
+    live = Live.__new__(Live)
+    live.engine, live.file, live.to_mm = _engine(), "one.ngc", 1.0
+    live.engine.tools[2] = live.engine.tools[1]
+    live._resume_trace, live._resume_key, live._resume_time = [], None, None
+    live.record_resume_sample(Sample(0, (-5, 0, 38), 1))
+    live.record_resume_sample(Sample(0.1, (5, 0, 38), 1))
+    live.stat = SimpleNamespace(poll=Mock(), interp_state=3, gcodes=[170], file=machine_file,
+                                actual_position=(5, 0, 38), spindle=[], motion_type=2,
+                                motion_line=10, current_line=10, tool_in_spindle=tool)
+    live.lc = SimpleNamespace(INTERP_IDLE=1, INTERP_PAUSED=3)
+    live.command({"cmd": "resume_preview"})
+    result = json.loads(capsys.readouterr().out.strip())
+    assert not result["ok"] and "innego programu lub narzędzia" in result["text"]
 
 
 def test_resume_history_resets_on_tool_file_rapid_or_sampling_gap():

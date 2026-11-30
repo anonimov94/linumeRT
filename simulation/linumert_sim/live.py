@@ -331,6 +331,8 @@ class Live:
             cutter = self.engine.tools.get(sample.tool)
             if cutter is None:
                 raise ResumeRefused("Brak zdefiniowanego narzędzia.")
+            if self._resume_context(self.stat.file, sample.tool, cutter) != self._resume_key:
+                raise ResumeRefused("Ślad cięcia pochodzi z innego programu lub narzędzia.")
             tip = (*sample.nose[:2], sample.nose[2] - cutter.gauge)
             path = list(self._resume_trace)
             if not path or math.dist(path[-1], tip) > 0.25:
@@ -349,9 +351,13 @@ class Live:
              text="Podgląd w układzie maszyny, sprawdzony na kopii materiału. "
                   "Nie odtwarza programu ani stanu modalnego; automatyczne wykonanie wyłączone.")
 
+    @staticmethod
+    def _resume_context(file, tool, cutter):
+        return file, tool, cutter.diameter, cutter.gauge, cutter.kind
+
     def record_resume_sample(self, sample) -> None:
         cutter = self.engine.tools.get(sample.tool)
-        key = (self.file, sample.tool, cutter.diameter, cutter.gauge) if cutter else None
+        key = self._resume_context(self.file, sample.tool, cutter) if cutter else None
         if key != self._resume_key or (self._resume_time is not None and
                                        sample.t - self._resume_time > 1):
             self._resume_trace.clear()
