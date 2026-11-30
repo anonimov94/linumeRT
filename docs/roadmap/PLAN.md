@@ -400,11 +400,11 @@ Pozostaje: Pełne mapowanie kodów napędów/VFD i scenariusze alarmów z prompt
 
 ### 037 — Język polski i angielski
 
-**częściowe**. Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR. 2026-11-30 Codex: #260 na main. Odczyt pozycji i FERR mm/cal w PL/EN, osie obrotowe w stopniach, zachowana jednostka JOG. Chrome/Plant, CI i powtórka pełnego RIP PASS po przywróceniu podpowiedzi FERR.
+**częściowe**. Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR. 2026-11-30 Codex: #260 na main. Odczyt pozycji i FERR mm/cal w PL/EN, osie obrotowe w stopniach, zachowana jednostka JOG. Chrome/Plant, CI i powtórka pełnego RIP PASS po przywróceniu podpowiedzi FERR. 2026-11-30 Codex: #267–269 rozszerzają PL/EN zerowania, sondy, JOG, telemetrii i listy plików NC. Chrome/Plant potwierdza zachowanie parametrów sondy, przyrost JOG z klawiatury oraz zachowanie wybranego pliku przy zmianie języka.
 
 Pozostaje: Sprawdzić pozostałe napisy i formaty liczb oraz jednostek poza odebranym odczytem pozycji i FERR, a także dług 007.
 
-Źródła: [docs/DZIENNIK.md](../DZIENNIK.md), [PR](https://github.com/anonimov94/linumeRT/pull/250), [PR](https://github.com/anonimov94/linumeRT/pull/253), [PR](https://github.com/anonimov94/linumeRT/pull/254), [PR](https://github.com/anonimov94/linumeRT/pull/255), [PR](https://github.com/anonimov94/linumeRT/pull/260), [prompts/sesja-037.md](../../prompts/sesja-037.md).
+Źródła: [docs/DZIENNIK.md](../DZIENNIK.md), [PR](https://github.com/anonimov94/linumeRT/pull/250), [PR](https://github.com/anonimov94/linumeRT/pull/253), [PR](https://github.com/anonimov94/linumeRT/pull/254), [PR](https://github.com/anonimov94/linumeRT/pull/255), [PR](https://github.com/anonimov94/linumeRT/pull/260), [PR](https://github.com/anonimov94/linumeRT/pull/267), [PR](https://github.com/anonimov94/linumeRT/pull/268), [PR](https://github.com/anonimov94/linumeRT/pull/269), [prompts/sesja-037.md](../../prompts/sesja-037.md).
 
 ### 038 — Bufor i bramka G2 (prototyp v0.1)
 

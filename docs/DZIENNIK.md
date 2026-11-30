@@ -2209,3 +2209,11 @@ Dalej rozliczenie kryteriów 028–037 i niezależny przegląd ekranów. NIEZWER
 - #260 PASS także w Chrome po poprawce FERR. Pierwszy RIP #260 zatrzymał się przed MPG na łączu Plant, powtórka PASS.
 - #262 dodaje protokół klawiatury docelowego pulpitu. Ręczny wynik i niezależny przegląd ekranów są otwarte.
 - #263: launcher Beta przyjmuje `--ready-file`. Odbiór integracyjny w PR.
+
+## 037 — PL/EN sterowania i telemetrii WebHMI · 2026-11-30 · Codex
+
+Model-Author: Codex. #267–269: formularz sondy i zerowanie XYZ, JOG i lampki,
+telemetria oraz lista programów NC. Chrome/Plant PASS dla każdego PR.
+Testy sprawdzają zachowanie wpisanych parametrów i wybranego pliku oraz ruch JOG
+z klawiatury w EN. Dowody Chrome i RIP w [G2.md](raporty/G2.md).
+Otwarty jest pozostały zakres 037, odbiór docelowego pulpitu i niezależny przegląd ekranów.
