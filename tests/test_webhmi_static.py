@@ -64,7 +64,7 @@ def test_e2e_selectors_still_exist():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js nie jest zainstalowany")
-@pytest.mark.parametrize("script", ["test_interlocks.mjs", "test_language.mjs"])
+@pytest.mark.parametrize("script", ["test_interlocks.mjs", "test_language.mjs", "test_dro.mjs"])
 def test_node_interlocks(script):
     subprocess.run(
         ["node", "--test", str(ROOT / "tests/webhmi_js" / script)],

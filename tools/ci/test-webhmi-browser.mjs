@@ -154,6 +154,27 @@ try {
   await page.locator("#homingStatus").getByText("OSIE ZBAZOWANE", { exact: true })
     .waitFor({ timeout: 240000 });
   await record("02-home");
+
+  const homedX = axis(await readState(), "X").position;
+  const xReadout = page.locator("#axisRows tr").filter({has: page.getByText("X", { exact: true })})
+    .locator("td").nth(2);
+  await xReadout.getByText(/^-?\d+,\d{4}$/).waitFor();
+  assert.ok(near(Number((await xReadout.textContent()).replace(",", ".")), homedX, 0.002));
+  const units = page.locator("#droUnits");
+  const jogUnit = await page.locator("#jogIncrementUnit").textContent();
+  await units.selectOption("in");
+  await xReadout.getByText(/^-?\d+,\d{6}$/).waitFor();
+  assert.ok(near(Number((await xReadout.textContent()).replace(",", ".")) * 25.4, homedX, 0.002));
+  await language.selectOption("en");
+  assert.equal(await page.locator("#droMachinePosition").textContent(), "Machine position");
+  await xReadout.getByText(/^-?\d+\.\d{6}$/).waitFor();
+  assert.equal(await page.locator("#jogIncrementUnit").textContent(), jogUnit);
+  await record("02-dro-inch-en");
+  await units.selectOption("mm");
+  await language.selectOption("pl");
+  await xReadout.getByText(/^-?\d+,\d{4}$/).waitFor();
+  assert.ok(near(Number((await xReadout.textContent()).replace(",", ".")), homedX, 0.002));
+
   await openProgram("webhmi-ci-m6.ngc");
   await button("run").click();
 
