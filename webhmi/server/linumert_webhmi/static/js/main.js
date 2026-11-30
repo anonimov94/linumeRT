@@ -165,17 +165,19 @@ function renderAlarms(items) {
   }
   document.querySelector(".alarm-strip").classList.toggle("active", alarms.length > 0);
 }
+function renderProgramPlaceholder(hasPrograms) {
+  const empty = $("programSelect").options[0];
+  if (hasPrograms) language.render(empty, "— wybierz plik —", "— select a file —");
+  else language.render(empty, "— brak plików —", "— no files —");
+}
 function renderPrograms(items) {
   const select = $("programSelect");
   const names = Array.isArray(items) ? items.map(String) : [];
   const current = [...select.options].map((option) => option.value).filter(Boolean);
+  renderProgramPlaceholder(names.length > 0);
   if (names.join("\n") === current.join("\n")) return;
   const chosen = select.value;
-  select.replaceChildren();
-  const empty = document.createElement("option");
-  empty.value = "";
-  empty.textContent = names.length ? "— wybierz plik —" : "— brak plików —";
-  select.appendChild(empty);
+  select.replaceChildren(select.options[0]);
   for (const name of names) {
     const option = document.createElement("option");
     option.value = option.textContent = name;
@@ -407,7 +409,7 @@ $("probeRun").addEventListener("click", () => {
 $("programOpen").addEventListener("click", () => {
   const name = $("programSelect").value;
   if (!name) {
-    result("Program: wybierz plik z listy.", "error");
+    result("Program: wybierz plik z listy.", "error", "Program: select a file from the list.");
     return;
   }
   execute({ cmd: "open", name });
@@ -473,6 +475,7 @@ window.addEventListener("pagehide", () => {
 });
 $("operatorLanguage").addEventListener("change", () => {
   if (!state?.read_only) renderAlarms(state?.alarms);
+  renderProgramPlaceholder($("programSelect").options.length > 1);
   journal.refreshLanguage();
   jog.refreshLanguage();
   jobs.refreshReportLanguage();
@@ -486,4 +489,5 @@ initScene(() => state);
 language.render($("connectionStatus"), ...linkText);
 language.render($("banner"), ...bannerText);
 language.render($("commandResult"), ...resultText);
+renderProgramPlaceholder(false);
 updateControls();
