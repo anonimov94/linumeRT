@@ -202,11 +202,11 @@ class ToolDB:
     """Baza narzędzi. `path` = plik SQLite (":memory:" w testach); `clock` = czas historii."""
 
     def __init__(self, path: Path | str, clock: Callable[[], float] = time.time, *,
-                 readonly: bool = False):
+                 readonly: bool = False, timeout: float = 5.0):
         self.path = str(path)
         self.clock = clock
         source = Path(path).resolve().as_uri() + "?mode=ro" if readonly else self.path
-        self.db = sqlite3.connect(source, uri=readonly)
+        self.db = sqlite3.connect(source, uri=readonly, timeout=timeout)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys = ON")
         try:

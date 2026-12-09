@@ -2224,3 +2224,11 @@ Model-Author: Codex. Uzgodniono zakres 028 z decyzją o WebHMI jako aktywnym ekr
 Powiązano dowody Chrome dla 1280×768 i klawiaturowego JOG oraz osobny wynik
 wirtualnego MPG z rejestrem sesji i raportem G2. Próba docelowego pulpitu,
 niezależny przegląd i ręczny odbiór G1 pozostają otwarte.
+
+## 034 — Dane narzędzia w dialogu M6 · 2026-12-09 · Claude
+
+Model-Author: Claude. WebHMI w dialogu ręcznego M6 pokazuje typ, D, L i opis
+z ToolDB (`--tool-db`, domyślnie `--job-tools`). Odczyt tylko do odczytu, bez
+czekania na blokadę bazy. Brak narzędzia i błąd odczytu są widoczne w dialogu.
+Logika ruchu i potwierdzenia M6 bez zmian.
+Do sprawdzenia: dialog w Chrome na Plant. NIEZWERYFIKOWANE NA SPRZĘCIE.

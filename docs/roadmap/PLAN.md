@@ -378,9 +378,9 @@ Pozostaje: Scenariusz dla sondy płytkowej (probe.type plate) na LinuxCNC: konfi
 
 ### 034 — Ręczna zmiana narzędzia
 
-**częściowe**. Ręczne M6 w WebHMI na Plant: Enter potwierdza T1, anulowanie T2 zachowuje T1 i zgłasza W-2130. Próba RIP sprawdza G43 i ponowienie ze świeżym żądaniem. Chrome przy 1280×768 i 1920×1080 zaliczony dla 0e2360a.
+**częściowe**. Ręczne M6 w WebHMI na Plant: Enter potwierdza T1, anulowanie T2 zachowuje T1 i zgłasza W-2130. Próba RIP sprawdza G43 i ponowienie ze świeżym żądaniem. Chrome przy 1280×768 i 1920×1080 zaliczony dla 0e2360a. 2026-12-09 Claude: dialog M6 pokazuje typ, D, L i opis z ToolDB (--tool-db albo --job-tools, tylko odczyt); testy bez LinuxCNC. Odbiór w Chrome/Plant otwarty.
 
-Pozostaje: Pokazać typ, D, L i opis z ToolDB w dialogu oraz rozliczyć opcjonalne wycofanie Z.
+Pozostaje: Odbiór danych narzędzia w dialogu w Chrome na Plant. Rozliczyć opcjonalne wycofanie Z.
 
 Źródła: [docs/DZIENNIK.md](../DZIENNIK.md), [PR](https://github.com/anonimov94/linumeRT/pull/242), [PR](https://github.com/anonimov94/linumeRT/actions/runs/45475756528), [PR](https://github.com/anonimov94/linumeRT/actions/runs/45475756363), [PR](https://github.com/anonimov94/linumeRT/actions/runs/45475756363/artifacts/14959272696), [prompts/sesja-034.md](../../prompts/sesja-034.md).
 

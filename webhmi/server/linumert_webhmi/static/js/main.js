@@ -13,6 +13,7 @@ import { diffState } from "./events.js";
 import { createLog } from "./log.js";
 import { createJobs } from "./jobs.js";
 import { bindLanguage } from "./language.js";
+import { toolDataText } from "./tool_data.js";
 
 const $ = (id) => document.getElementById(id);
 const language = bindLanguage(document);
@@ -88,6 +89,9 @@ function updateControls() {
         "Install tool T" + pending.tool + " and confirm the change.");
     }
   }
+  const info = pending?.info;
+  $("manualToolData").hidden = !info;
+  if (info) language.render($("manualToolData"), ...toolDataText(info));
   const requested = $("manualToolChange").hidden || sentToolRequest === pending?.id;
   $("manualToolCancel").disabled = requested;
   $("manualToolConfirm").disabled = requested || Boolean(state?.drive_fault_axes?.length);

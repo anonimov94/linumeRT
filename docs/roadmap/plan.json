@@ -561,9 +561,10 @@
       "title": "Ręczna zmiana narzędzia",
       "prompt": "prompts/sesja-034.md",
       "status": "partial",
-      "progress": "Ręczne M6 w WebHMI na Plant: Enter potwierdza T1, anulowanie T2 zachowuje T1 i zgłasza W-2130. Próba RIP sprawdza G43 i ponowienie ze świeżym żądaniem. Chrome przy 1280×768 i 1920×1080 zaliczony dla 0e2360a.",
+      "progress": "Ręczne M6 w WebHMI na Plant: Enter potwierdza T1, anulowanie T2 zachowuje T1 i zgłasza W-2130. Próba RIP sprawdza G43 i ponowienie ze świeżym żądaniem. Chrome przy 1280×768 i 1920×1080 zaliczony dla 0e2360a. 2026-12-09 Claude: dialog M6 pokazuje typ, D, L i opis z ToolDB (--tool-db albo --job-tools, tylko odczyt); testy bez LinuxCNC. Odbiór w Chrome/Plant otwarty.",
       "remaining": [
-        "Pokazać typ, D, L i opis z ToolDB w dialogu oraz rozliczyć opcjonalne wycofanie Z."
+        "Odbiór danych narzędzia w dialogu w Chrome na Plant.",
+        "Rozliczyć opcjonalne wycofanie Z."
       ],
       "evidence": [
         "docs/DZIENNIK.md",

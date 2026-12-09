@@ -72,11 +72,14 @@ class RateLimiter:
 class Gateway:
     def __init__(self, backend: MachineBackend, clock: Callable[[], float] = time.monotonic,
                  jog_hold_s: float = JOG_HOLD_S, command_rate: float = 60.0,
-                 hal_pins: HalPins | None = None, instance: Instance | None = None):
+                 hal_pins: HalPins | None = None, instance: Instance | None = None,
+                 tool_info: Callable[[int], dict] | None = None):
         self.backend = backend
         self._instance = instance
         self._hal = hal_pins
         self._toolchange = getattr(hal_pins, "manual_toolchange", None)
+        self._tool_info = tool_info
+        self._tool_data: tuple[str, dict] | None = None  # (id żądania, dane)
         self._estop_reset_at: float | None = None
         self._alarm_reset_at: float | None = None
         self._clock = clock
@@ -190,8 +193,8 @@ class Gateway:
                 # Po odczycie stanu: zawieszony odczyt maszyny też gasi sygnał życia.
                 self._hal.tick(now, state["heartbeat"])
             if self._toolchange:
-                state["manual_m6"] = self._toolchange.observe(
-                    now, state["heartbeat"] and snap.task_state.value == "on")
+                state["manual_m6"] = self._with_tool_data(self._toolchange.observe(
+                    now, state["heartbeat"] and snap.task_state.value == "on"))
             state["jog_active"] = sorted(self._jog)
             state["jog_stop_pending"] = sorted(self._jog_retry)
             state.pop("gateway_error", None)
@@ -333,6 +336,13 @@ class Gateway:
             if stop and self._jog_retry:
                 raise CommandError("zatrzymanie jogu niepotwierdzone przez LinuxCNC; "
                                    "brama ponawia je automatycznie")
+
+    def _with_tool_data(self, pending: dict | None) -> dict | None:
+        if not pending or not self._tool_info or not pending["tool"]:
+            return pending
+        if self._tool_data is None or self._tool_data[0] != pending["id"]:
+            self._tool_data = (pending["id"], self._tool_info(pending["tool"]))
+        return {**pending, "info": self._tool_data[1]}
 
     def _resolve_toolchange(self, command: Command, session: str) -> None:
         confirm = command.cmd == "tool_confirm"
