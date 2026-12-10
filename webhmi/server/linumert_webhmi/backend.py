@@ -367,6 +367,20 @@ class LinuxCNCBackend:
         faulted = {joint for joint in joints if fault(joint)}
         return tuple(axis for axis in names if faulted.intersection(joint_map[axis]))
 
+    def drive_error_codes(self, axes: tuple[str, ...]) -> dict[str, int]:
+        """Kod 603Fh pierwszego jointu osi z niezerowym kodem; 0, gdy brak odczytu."""
+        import hal  # noqa: PLC0415 - tylko z aktywnym HAL bramy
+
+        joint_map = self._reader.joint_map(self._recent().axis_names)
+
+        def code(joint: int) -> int:
+            try:
+                return int(hal.get_value(f"lrt-net.0.axis.{joint}.error-code")) & 0xFFFF
+            except (AttributeError, RuntimeError, ValueError):
+                return 0
+
+        return {axis: next((c for c in map(code, joint_map[axis]) if c), 0) for axis in axes}
+
     def binding_state(self, pins=()) -> dict:
         """Last NML pose plus subsequent tooldata read; no extra error-channel poll."""
         stat = self._reader._stat

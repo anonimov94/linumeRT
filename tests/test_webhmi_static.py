@@ -60,11 +60,12 @@ def test_e2e_selectors_still_exist():
                      'id="logClear"', 'id="lamps"', 'id="stateRate"',
                      'id="stateAge"', 'id="ackLatency"', 'id="jogStatus"'):
         assert selector in html, selector
-    assert '<th title="Błąd nadążania">FERR</th>' in html
+    assert '<th title="Błąd nadążania" data-en-title="Following error">FERR</th>' in html
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js nie jest zainstalowany")
-@pytest.mark.parametrize("script", ["test_interlocks.mjs", "test_language.mjs", "test_dro.mjs"])
+@pytest.mark.parametrize("script", ["test_interlocks.mjs", "test_language.mjs", "test_dro.mjs",
+                                    "test_tool_data.mjs"])
 def test_node_interlocks(script):
     subprocess.run(
         ["node", "--test", str(ROOT / "tests/webhmi_js" / script)],

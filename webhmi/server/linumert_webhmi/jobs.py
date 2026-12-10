@@ -57,7 +57,8 @@ def register_jobs(app: FastAPI, service: JobService | None,
     def context(request: Request) -> dict:
         need_token(request)
         if service is None:
-            return {"available": False, "reason": "Przygotowanie zadań nie jest skonfigurowane"}
+            return {"available": False, "reason": "Przygotowanie zadań nie jest skonfigurowane",
+                    "reason_en": "Job preparation is not configured"}
         return run(service.context)
 
     @app.post("/api/jobs/prepare")

@@ -21,6 +21,7 @@ from linumert.programs.prepare import JobService
 from .app import create_app
 from .backend import FakeBackend, LinuxCNCBackend, ReportBackend
 from .gateway import Gateway
+from .tool_info import ToolInfo
 
 DEFAULT_PORT = 8765
 
@@ -53,6 +54,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="piny HAL linumert.hmi-* (grzyb, sygnał życia, potwierdzenie E-STOP)")
     parser.add_argument("--manual-toolchange", action="store_true",
                         help="obsłuż ręczne M6 z pinów iocontrol (wymaga --hal)")
+    parser.add_argument("--tool-db", type=Path,
+                        help="baza narzędzi SQLite dla dialogu M6 (domyślnie --job-tools)")
     parser.add_argument("--job-sources", type=Path, help="katalog źródeł .lnx do przygotowania")
     parser.add_argument("--job-machine", type=Path, help="aktywne machine.yaml do przygotowania")
     parser.add_argument("--job-tools", type=Path, help="istniejąca baza narzędzi SQLite")
@@ -68,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.report:
         if any((args.hal, args.postgui, args.manual_toolchange, args.instance, args.ini,
                 args.programs, args.job_sources, args.job_machine, args.job_tools, args.jobs_dir,
-                args.drive_library, args.access_db)):
+                args.drive_library, args.access_db, args.tool_db)):
             print("Odmowa: przegląd raportu nie przyjmuje opcji sterowania.", file=sys.stderr)
             return 2
         from linumert.programs import job_report
@@ -106,6 +109,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.manual_toolchange and (not args.hal or args.instance):
         print("Odmowa: --manual-toolchange wymaga --hal i osobnej konfiguracji.",
               file=sys.stderr)
+        return 2
+    if args.tool_db and not args.tool_db.is_file():
+        print("Odmowa: --tool-db wymaga istniejącej bazy.", file=sys.stderr)
         return 2
     if args.postgui and not args.hal:
         print("Odmowa: --postgui wymaga --hal.", file=sys.stderr)
@@ -147,7 +153,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Odmowa: halcmd -f {args.postgui} zakończył się kodem "
                       f"{done.returncode}", file=sys.stderr)
                 return 2
-    gateway = Gateway(backend, hal_pins=pins, instance=instance)
+    tool_db = args.tool_db or args.job_tools
+    gateway = Gateway(backend, hal_pins=pins, instance=instance,
+                      tool_info=ToolInfo(tool_db) if tool_db else None)
     gateway.start()
     extra = (args.host,) if args.allow_remote else ()
     app = create_app(gateway, token, extra_hosts=extra, jobs=jobs, access_db=args.access_db)

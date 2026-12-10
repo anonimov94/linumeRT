@@ -31,7 +31,7 @@ def state():
     return gateway.snapshot()[1]
 
 def has_fault_alarm():
-    return any(alarm["code"] == "E-4200" for alarm in state()["alarms"])
+    return any(alarm["code"] == "E-4203" for alarm in state()["alarms"])
 
 def exercise(ws, plant):
     request_id = 0
@@ -53,7 +53,8 @@ def exercise(ws, plant):
     before = s.position[0]
     send("run")
     assert wait(lambda: s.current_vel > 0.1 and s.position[0] > before + 0.1, 30)
-    plant.post("/api/faults/drive_fault", json={"drive": "drv_x"}).raise_for_status()
+    plant.post("/api/faults/drive_fault",
+               json={"drive": "drv_x", "code": "OVERCURRENT"}).raise_for_status()
     assert wait(lambda: state()["drive_fault_axes"] == ["X"] and has_fault_alarm(), 15)
     assert wait(lambda: s.interp_state == linuxcnc.INTERP_IDLE and
                 abs(s.current_vel) < 1e-4, 30), state()

@@ -347,12 +347,13 @@ def test_webhmi_offset_commands_require_technologist(gateway, tmp_path, monkeypa
                 return message
         pytest.fail("Brak odpowiedzi na polecenie offsetu")
 
-    for command in (zero, probe):
+    mdi = {"cmd": "mdi", "text": "G10 L20 P1 X0"}  # to samo co zerowanie, przez MDI
+    for command in (zero, probe, mdi):
         assert client.post("/api/command", headers=HEADERS, json=command).status_code == 403
     with connect(client) as first, connect(client) as second:
         hello(first)
         hello(second)
-        for command in (zero, probe):
+        for command in (zero, probe, mdi):
             denied = reply(first, command)
             assert denied["type"] == "error" and "technologa" in denied["message"]
         assert role_command(first, {"cmd": "role_login", "role": "technolog",

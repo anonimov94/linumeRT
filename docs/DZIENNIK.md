@@ -2224,3 +2224,34 @@ Model-Author: Codex. Uzgodniono zakres 028 z decyzją o WebHMI jako aktywnym ekr
 Powiązano dowody Chrome dla 1280×768 i klawiaturowego JOG oraz osobny wynik
 wirtualnego MPG z rejestrem sesji i raportem G2. Próba docelowego pulpitu,
 niezależny przegląd i ręczny odbiór G1 pozostają otwarte.
+
+## 034 — Dane narzędzia w dialogu M6 · 2026-12-09 · Claude
+
+Model-Author: Claude. WebHMI w dialogu ręcznego M6 pokazuje typ, D, L i opis
+z ToolDB (`--tool-db`, domyślnie `--job-tools`). Odczyt tylko do odczytu, bez
+czekania na blokadę bazy. Brak narzędzia i błąd odczytu są widoczne w dialogu.
+Logika ruchu i potwierdzenia M6 bez zmian.
+Do sprawdzenia: dialog w Chrome na Plant. NIEZWERYFIKOWANE NA SPRZĘCIE.
+
+## 037 i odbiór G2 — 2026-12-10 · Claude
+
+Model-Author: Claude. PL/EN dla całego klienta WebHMI i test kompletności. Odbiór
+dialogu M6 i części próby klawiatury w Chrome na LinuxCNC i Plant (raport G2).
+Otwarte: próba z fizycznym przytrzymaniem klawisza, przegląd podobieństwa.
+
+## 035 — Kody napędów w alarmach WebHMI · 2026-12-10 · Claude
+
+Model-Author: Claude. Kod 603Fh z `lrt-net.0.axis.N.error-code` wybiera alarm katalogu
+(wspólna tabela w `linumert.diag.cia402`, używana też przez scenariusze Plant).
+5 testów `-m linuxcnc` PASS. Otwarte: VFD. NIEZWERYFIKOWANE NA SPRZĘCIE.
+
+## 036/038 — Offsety przez MDI wymagają technologa · 2026-12-10 · Claude
+
+Model-Author: Claude. Przy `--access-db` operator nie wyśle w MDI `G10`, `G92`,
+`G28.1/G30.1`, `G38`, `G43.1`, `M61`, `#…`, wywołań `o<…>` ani numerów G/M z wyrażeniem.
+Programy NC nadal mogą zmieniać offsety; polityka NC pozostaje otwarta.
+
+## 033 — Sonda płytkowa na LinuxCNC · 2026-12-10 · Claude
+
+Model-Author: Claude. `tests/test_probe_plate_linuxcnc.py`: `probe.type plate` na
+wygenerowanym Plant, styk nad płytką i brak styku obok, PASS. NIEZWERYFIKOWANE NA SPRZĘCIE.

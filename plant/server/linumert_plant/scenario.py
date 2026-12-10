@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from linumert.diag.cia402 import DRIVE_ALARMS as ERROR_ALARMS
 
 from .lrtnet import FLAG_ESTOP_OPEN, FLAG_FAULT
 from .server import DEFAULT_SUBSTEPS
@@ -36,10 +37,6 @@ ACTIONS = ("enable", "home", "move", "mdi", "program", "wait", "fault", "clear",
 CRITERIA = ("max_following_error", "lost_steps", "alarm", "no_alarm", "position",
             "drive_state", "event", "oracle", "completed", "frames", "machine", "reloaded",
             "probed", "probe_repeat", "probe_tripped")
-# 603Fh → alarm katalogu (drive.h: LRT_DRIVE_FAULT_LIST)
-ERROR_ALARMS = {0xFF00: "E-4200", 0x8611: "E-4201", 0x2350: "E-4202", 0x2310: "E-4203",
-                0x4310: "E-4204", 0x3200: "E-4205", 0x7305: "E-4206", 0xFF01: "E-4207",
-                0xFF02: "E-4208", 0xFF03: "E-4211", 0x8130: "E-4003"}
 ESTOP_ALARM = "E-1100"
 WORD = re.compile(r"([A-Z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 

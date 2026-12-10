@@ -4,6 +4,7 @@ SPDX-License-Identifier: GPL-2.0-or-later
 Model-Author: Codex
 """
 
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -23,8 +24,21 @@ from linumert.access import (
 OFFSET_ROLE_REQUIRED = "Zmiana offsetu detalu wymaga roli technologa."
 
 
-def offset_role_required(command: str, role: str) -> bool:
-    return command in ("work_zero", "probe") and rank(role) < rank(required_role("offsets.edit"))
+# Słowa MDI zmieniające offsety, długość lub numer narzędzia, parametry albo sondujące. Wywołania
+# o<...> i wyrażenia w numerach G/M mogą ukryć każde z nich, więc też wymagają roli.
+_OFFSET_WORDS = re.compile(r"G0*(?:10|92)(?!\d)|G0*(?:28|30)\.1|G0*38\.|G0*43\.[12]|M0*61(?!\d)"
+                           r"|[GM]\[|#|O<")
+
+
+def _mdi_changes_offsets(text: str) -> bool:
+    code = re.sub(r"\([^)]*\)|;.*", "", text)
+    return bool(_OFFSET_WORDS.search(re.sub(r"\s", "", code).upper()))
+
+
+def offset_role_required(command: str, role: str, text: str = "") -> bool:
+    restricted = command in ("work_zero", "probe") or (
+        command == "mdi" and _mdi_changes_offsets(text))
+    return restricted and rank(role) < rank(required_role("offsets.edit"))
 
 
 class WebRoles:

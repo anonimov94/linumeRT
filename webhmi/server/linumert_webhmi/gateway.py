@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING
 
 from linumert.alarms.manager import AlarmManager
 from linumert.cnc import MachineSnapshot, Mode
+from linumert.diag.cia402 import drive_alarm
 
 from .backend import CommandError, MachineBackend
 from .hal_link import HalPins
@@ -72,11 +73,15 @@ class RateLimiter:
 class Gateway:
     def __init__(self, backend: MachineBackend, clock: Callable[[], float] = time.monotonic,
                  jog_hold_s: float = JOG_HOLD_S, command_rate: float = 60.0,
-                 hal_pins: HalPins | None = None, instance: Instance | None = None):
+                 hal_pins: HalPins | None = None, instance: Instance | None = None,
+                 tool_info: Callable[[int], dict] | None = None):
         self.backend = backend
         self._instance = instance
         self._hal = hal_pins
         self._toolchange = getattr(hal_pins, "manual_toolchange", None)
+        self._tool_info = tool_info
+        self._drive_codes: dict[str, int] = {}
+        self._tool_data: tuple[str, dict] | None = None  # (id żądania, dane)
         self._estop_reset_at: float | None = None
         self._alarm_reset_at: float | None = None
         self._clock = clock
@@ -190,8 +195,8 @@ class Gateway:
                 # Po odczycie stanu: zawieszony odczyt maszyny też gasi sygnał życia.
                 self._hal.tick(now, state["heartbeat"])
             if self._toolchange:
-                state["manual_m6"] = self._toolchange.observe(
-                    now, state["heartbeat"] and snap.task_state.value == "on")
+                state["manual_m6"] = self._with_tool_data(self._toolchange.observe(
+                    now, state["heartbeat"] and snap.task_state.value == "on"))
             state["jog_active"] = sorted(self._jog)
             state["jog_stop_pending"] = sorted(self._jog_retry)
             state.pop("gateway_error", None)
@@ -204,6 +209,14 @@ class Gateway:
         reader = getattr(self.backend, "drive_fault_axes", None)
         return reader() if self._hal is not None and reader is not None else ()
 
+    def _latched_drive_codes(self, axes: tuple[str, ...]) -> dict[str, int]:
+        """Ostatni niezerowy kod 603Fh osi, dopóki jej awaria trwa."""
+        reader = getattr(self.backend, "drive_error_codes", None)
+        codes = reader(axes) if axes and reader is not None else {}
+        self._drive_codes = {axis: codes.get(axis) or self._drive_codes.get(axis, 0)
+                             for axis in axes}
+        return self._drive_codes
+
     def _raise_alarms(self, snap: MachineSnapshot, drive_fault_axes: tuple[str, ...]) -> None:
         """Komunikaty LinuxCNC i trwające przyczyny (E-STOP, krańcówka) jako alarmy z katalogu."""
         for message in snap.errors:
@@ -213,7 +226,8 @@ class Gateway:
         # celowo, więc alarm krańcówki liczymy dopiero po bazowaniu wszystkich osi.
         causes += [("E-1200", {"axis": a.name})
                    for a in (snap.axes if snap.all_homed else ()) if a.limit_hit]
-        causes += [("E-4200", {"axis": axis, "error_code": "—"}) for axis in drive_fault_axes]
+        causes += [drive_alarm(code, axis)
+                   for axis, code in self._latched_drive_codes(drive_fault_axes).items()]
         # Trwająca przyczyna to jedno zgłoszenie, nie jedno na obieg (licznik = wystąpienia).
         active = [(a.code, a.params) for a in self._alarms.active()]
         for code, params in causes:
@@ -333,6 +347,13 @@ class Gateway:
             if stop and self._jog_retry:
                 raise CommandError("zatrzymanie jogu niepotwierdzone przez LinuxCNC; "
                                    "brama ponawia je automatycznie")
+
+    def _with_tool_data(self, pending: dict | None) -> dict | None:
+        if not pending or not self._tool_info or not pending["tool"]:
+            return pending
+        if self._tool_data is None or self._tool_data[0] != pending["id"]:
+            self._tool_data = (pending["id"], self._tool_info(pending["tool"]))
+        return {**pending, "info": self._tool_data[1]}
 
     def _resolve_toolchange(self, command: Command, session: str) -> None:
         confirm = command.cmd == "tool_confirm"

@@ -27,12 +27,12 @@ Incremental jog: Model-Author: Codex
         <label for="operatorLanguage">Język / Language</label>
         <select id="operatorLanguage">
           <option value="pl" lang="pl">Polski</option>
-          <option value="en" lang="en">English (selected views)</option>
+          <option value="en" lang="en">English</option>
         </select>
         <a class="job-link" href="#jobPanel" data-en="CAM job">Zadanie CAM</a>
-        <span id="connectionStatus" class="status-tag offline" role="status">ROZŁĄCZONO</span>
+        <span id="connectionStatus" class="status-tag offline" role="status" data-en="DISCONNECTED">ROZŁĄCZONO</span>
         <label for="token" data-en="GATEWAY TOKEN">TOKEN BRAMY</label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Token sesji" aria-label="Token dostępu WebHMI" data-en-aria-label="WebHMI access token">
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Token sesji" data-en-placeholder="Session token" aria-label="Token dostępu WebHMI" data-en-aria-label="WebHMI access token">
         <button id="connect" class="primary" data-en="Connect">Połącz</button>
         <button id="disconnect" disabled data-en="Disconnect">Rozłącz</button>
       </div>
@@ -53,20 +53,21 @@ Incremental jog: Model-Author: Codex
       </div>
     </form>
 
-    <div class="banner" id="banner" role="alert" aria-live="polite">
+    <div class="banner" id="banner" role="alert" aria-live="polite" data-en="Connect to the gateway in simulation mode. The panel is not a safety system.">
       Połącz z bramą w trybie symulacji. Panel nie jest układem bezpieczeństwa.
     </div>
 
     <section class="alarm-strip" aria-labelledby="alarmTitle">
       <strong id="alarmTitle" data-en="ALARMS">ALARMY</strong>
-      <ol id="alarmRows" class="alarm-rows"><li class="alarm-none">Brak aktywnych alarmów.</li></ol>
+      <ol id="alarmRows" class="alarm-rows"><li class="alarm-none" data-en="No active alarms.">Brak aktywnych alarmów.</li></ol>
       <button data-cmd="reset" id="alarmReset" disabled>Reset</button>
-      <span class="hint" id="alarmResetHint">Reset kasuje alarmy, których przyczyna ustała. E-STOP potwierdza się zatrzaskiem w HAL, nie z tego ekranu.</span>
+      <span class="hint" id="alarmResetHint" data-en="Reset clears alarms whose cause is gone. Acknowledge E-STOP through the HAL latch outside this screen.">Reset kasuje alarmy, których przyczyna ustała. E-STOP potwierdza się zatrzaskiem w HAL, nie z tego ekranu.</span>
     </section>
 
     <section class="panel" id="manualToolChange" aria-labelledby="manualToolTitle" hidden>
       <h2 id="manualToolTitle" data-en="Manual tool change">Ręczna zmiana narzędzia</h2>
       <p id="manualToolPrompt" role="status"></p>
+      <p id="manualToolData" hidden></p>
       <button type="button" id="manualToolConfirm" data-en="Confirm tool change">Potwierdź wymianę</button>
       <button type="button" id="manualToolCancel" data-en="Cancel and stop program">Anuluj i zatrzymaj program</button>
     </section>
@@ -81,8 +82,8 @@ Incremental jog: Model-Author: Codex
             <option value="in" data-en="in">cal</option>
           </select>
           <span id="droLinearUnit" class="small-tag">mm</span>
-          <span class="small-tag" id="homingStatus">BAZOWANIE: —</span>
-          <span class="small-tag stale-label" id="freshnessStatus" role="status">NIEAKTUALNE — BRAK POŁĄCZENIA</span>
+          <span class="small-tag" id="homingStatus" data-en="HOMING: —">BAZOWANIE: —</span>
+          <span class="small-tag stale-label" id="freshnessStatus" role="status" data-en="STALE — DISCONNECTED">NIEAKTUALNE — BRAK POŁĄCZENIA</span>
         </div>
         <div class="table-scroll">
           <table class="axis-table">
@@ -90,7 +91,7 @@ Incremental jog: Model-Author: Codex
               <tr>
                 <th data-en="Axis">Oś</th><th data-en="Work position">Pozycja robocza</th>
                 <th id="droMachinePosition" scope="col" data-en="Machine position">Pozycja maszyny</th>
-                <th data-en="Reference">Referencja</th><th>Limit</th><th title="Błąd nadążania">FERR</th><th colspan="2">JOG ±</th>
+                <th data-en="Reference">Referencja</th><th>Limit</th><th title="Błąd nadążania" data-en-title="Following error">FERR</th><th colspan="2">JOG ±</th>
               </tr>
             </thead>
             <tbody id="axisRows"><tr><td colspan="8" class="empty" data-en="Waiting for axis data…">Oczekiwanie na dane osi…</td></tr></tbody>
@@ -109,7 +110,7 @@ Incremental jog: Model-Author: Codex
             </select> <span id="jogIncrementUnit">mm</span>
           </label>
           <span class="hint" data-en="Hold − / +, or press and hold Space or Enter on the focused JOG button. Incremental JOG makes one step per press. Release the key or button or move focus away to stop. Monitoring interval: 150 ms.">Przytrzymaj − / + albo Spację lub Enter na wybranym przycisku JOG. Przyrost wykonuje jeden krok do zwolnienia; kolejne naciśnięcie wykonuje następny. Zwolnienie lub utrata fokusu zatrzymuje ruch. Nadzór co 150 ms.</span>
-          <span id="jogStatus" class="small-tag">JOG: BEZ RUCHU</span>
+          <span id="jogStatus" class="small-tag" data-en="JOG: STATIONARY">JOG: BEZ RUCHU</span>
           <span id="jogLockReason" class="hint" role="status"></span>
         </div>
       </section>
@@ -183,13 +184,13 @@ Incremental jog: Model-Author: Codex
         </div>
         <div class="command-group program-open">
           <label for="programSelect" class="group-title" data-en="PROGRAM (PROGRAM_PREFIX DIRECTORY)">PROGRAM (KATALOG PROGRAM_PREFIX)</label>
-          <select id="programSelect" aria-label="Plik programu" data-en-aria-label="Program file" disabled><option value="">— brak plików —</option></select>
+          <select id="programSelect" aria-label="Plik programu" data-en-aria-label="Program file" disabled><option value="" data-en="— no files —">— brak plików —</option></select>
           <button type="button" id="programOpen" disabled data-en="Load">Wczytaj</button>
         </div>
         <form id="mdiForm" class="mdi-form">
           <label for="mdiText" data-en="MDI COMMAND (MAX. 200 CHARACTERS)">POLECENIE MDI (MAKS. 200 ZNAKÓW)</label>
           <div class="mdi-entry">
-            <input id="mdiText" maxlength="200" autocomplete="off" spellcheck="false" placeholder="np. G0 X10" disabled>
+            <input id="mdiText" maxlength="200" autocomplete="off" spellcheck="false" placeholder="np. G0 X10" data-en-placeholder="e.g. G0 X10" disabled>
             <button type="submit" id="mdiSend" class="primary" disabled data-en="Send MDI">Wyślij MDI</button>
           </div>
         </form>
@@ -204,19 +205,19 @@ Incremental jog: Model-Author: Codex
       <section class="panel job-panel" id="jobPanel" aria-labelledby="jobTitle">
         <div class="panel-heading">
           <div><div class="eyebrow" data-en="06 / CAM JOB">06 / ZADANIE CAM</div><h2 id="jobTitle" data-en="Job preparation">Przygotowanie zadania</h2></div>
-          <span class="small-tag" id="jobPanelScope">PRZYGOTOWANIE / WERYFIKACJA OFFLINE</span>
+          <span class="small-tag" id="jobPanelScope" data-en="PREPARATION / OFFLINE VERIFICATION">PRZYGOTOWANIE / WERYFIKACJA OFFLINE</span>
         </div>
         <div class="job-result" id="jobInstance" hidden>
-          <h3>Instancja zadania</h3>
+          <h3 data-en="Job instance">Instancja zadania</h3>
           <p class="job-hint" id="jobInstanceIdentity"></p>
           <p class="job-status" id="jobInstanceStatus" role="status"></p>
           <p class="job-hint" id="jobRunStatus"></p>
-          <p class="job-hint">Warunki nowego Start zadania:</p>
+          <p class="job-hint" data-en="Conditions for a new job Start:">Warunki nowego Start zadania:</p>
           <dl class="job-checks" id="jobInstanceChecks"></dl>
         </div>
         <div class="job-result" id="jobReportView">
           <h3 data-en="Execution report">Raport wykonania</h3>
-          <p class="job-hint" id="jobReportIdentity">Wybierz zapisany raport JSON lub zakończ przebieg zadania.</p>
+          <p class="job-hint" id="jobReportIdentity" data-en="Select a saved report JSON or finish a job run.">Wybierz zapisany raport JSON lub zakończ przebieg zadania.</p>
           <button id="jobRunReport" type="button" disabled data-en="Current run report">Raport bieżącego przebiegu</button>
           <button id="jobRunReportDownload" type="button" disabled data-en="Download report JSON">Pobierz raport JSON</button>
           <label class="job-hint" data-en="Open a saved report JSON">Otwórz zapisany raport JSON
@@ -231,9 +232,9 @@ Incremental jog: Model-Author: Codex
             <p class="job-hint" id="jobReportQuality"></p>
             <div class="report-plots">
               <figure><figcaption data-en="Position [mm] · ">Pozycja [mm] · <span class="report-commanded" data-en="commanded">zadana</span> / <span class="report-actual" data-en="actual">rzeczywista</span></figcaption>
-                <svg id="jobPositionPlot" viewBox="0 0 800 230" role="img" aria-label="Pozycja zadana i rzeczywista w czasie"></svg></figure>
+                <svg id="jobPositionPlot" viewBox="0 0 800 230" role="img" aria-label="Pozycja zadana i rzeczywista w czasie" data-en-aria-label="Commanded and actual position over time"></svg></figure>
               <figure><figcaption data-en="Commanded minus actual position [mm]">Błąd zadana − rzeczywista [mm]</figcaption>
-                <svg id="jobErrorPlot" viewBox="0 0 800 230" role="img" aria-label="Różnica pozycji NML w czasie"></svg></figure>
+                <svg id="jobErrorPlot" viewBox="0 0 800 230" role="img" aria-label="Różnica pozycji NML w czasie" data-en-aria-label="NML position difference over time"></svg></figure>
             </div>
             <p class="job-hint" id="jobReportPeak"></p>
           </div>
@@ -243,56 +244,56 @@ Incremental jog: Model-Author: Codex
             <dl id="jobReportChecks" class="job-checks"></dl><p id="jobReportHash" class="job-hint"></p>
           </details>
         </div>
-        <p class="job-hint">Planowanie, kieszenie i otwory z programu .lnx. Pakiet zawiera program, narzędzia i ustawienie detalu.</p>
-        <p class="job-hint" id="jobContext">Połącz z bramą, aby odczytać konfigurację zadania.</p>
+        <p class="job-hint" data-en="Facing, pockets and holes from an .lnx program. The package holds the program, tools and workpiece setup.">Planowanie, kieszenie i otwory z programu .lnx. Pakiet zawiera program, narzędzia i ustawienie detalu.</p>
+        <p class="job-hint" id="jobContext" data-en="Connect to the gateway to read the job configuration.">Połącz z bramą, aby odczytać konfigurację zadania.</p>
         <form id="jobForm" class="job-form">
           <fieldset id="jobFields" disabled>
             <div class="job-inputs">
-              <label>Program .lnx<select id="jobSource" required><option value="">— wybierz program —</option></select></label>
-              <label>Nazwa nowego pakietu<input id="jobName" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,63}" placeholder="np. detal-001"></label>
-              <label>Układ detalu<select id="jobOffset"><option>G54</option><option>G55</option><option>G56</option><option>G57</option><option>G58</option><option>G59</option></select></label>
+              <label>Program .lnx<select id="jobSource" required><option value="" data-en="— select a program —">— wybierz program —</option></select></label>
+              <label data-en="New package name">Nazwa nowego pakietu<input id="jobName" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,63}" placeholder="np. detal-001" data-en-placeholder="e.g. part-001"></label>
+              <label data-en="Work coordinate system">Układ detalu<select id="jobOffset"><option>G54</option><option>G55</option><option>G56</option><option>G57</option><option>G58</option><option>G59</option></select></label>
             </div>
-            <p class="job-hint">Zero detalu w układzie maszyny [mm], przed korekcją długości narzędzia:</p>
+            <p class="job-hint" data-en="Workpiece zero in machine coordinates [mm], before tool length offset:">Zero detalu w układzie maszyny [mm], przed korekcją długości narzędzia:</p>
             <div class="job-inputs job-origin">
               <label>X [mm]<input id="jobX" type="number" step="0.0001" required placeholder="0.0000"></label>
               <label>Y [mm]<input id="jobY" type="number" step="0.0001" required placeholder="0.0000"></label>
               <label>Z [mm]<input id="jobZ" type="number" step="0.0001" required placeholder="0.0000"></label>
             </div>
-            <button type="submit" class="primary" id="jobPrepare">Przygotuj pakiet</button>
+            <button type="submit" class="primary" id="jobPrepare" data-en="Prepare package">Przygotuj pakiet</button>
           </fieldset>
         </form>
-        <p id="jobStatus" class="job-status" role="status" aria-live="polite">Weryfikacja toru i wykonanie to kolejne poziomy.</p>
+        <p id="jobStatus" class="job-status" role="status" aria-live="polite" data-en="Path verification and execution are the next levels.">Weryfikacja toru i wykonanie to kolejne poziomy.</p>
         <div id="jobResult" class="job-result" hidden>
-          <h3>Kontrole przygotowania</h3>
+          <h3 data-en="Preparation checks">Kontrole przygotowania</h3>
           <dl id="jobChecks" class="job-checks"></dl>
-          <p class="job-hint">Identyfikator pakietu: <code id="jobId"></code></p>
-          <button type="button" id="jobDownload" disabled>Pobierz pakiet ZIP</button>
-          <details><summary>Podgląd G-code</summary><pre id="jobCode"></pre></details>
+          <p class="job-hint" data-en="Package ID: ">Identyfikator pakietu: <code id="jobId"></code></p>
+          <button type="button" id="jobDownload" disabled data-en="Download package ZIP">Pobierz pakiet ZIP</button>
+          <details><summary data-en="G-code preview">Podgląd G-code</summary><pre id="jobCode"></pre></details>
           <form id="jobPreflightForm" class="job-form">
             <fieldset id="jobPreflightFields" disabled>
-              <p class="job-hint">Kontrola offline w LinuxCNC. Założona pozycja początkowa nosa wrzeciona w układzie maszyny [mm], bez narzędzia (T0), G92=0. Nie jest odczytem położenia maszyny.</p>
+              <p class="job-hint" data-en="Offline check in LinuxCNC. Assumed start position of the spindle nose in machine coordinates [mm], without a tool (T0), G92=0. This is not a reading of the machine position.">Kontrola offline w LinuxCNC. Założona pozycja początkowa nosa wrzeciona w układzie maszyny [mm], bez narzędzia (T0), G92=0. Nie jest odczytem położenia maszyny.</p>
               <div class="job-inputs job-origin">
-                <label>Początek X [mm]<input id="jobStartX" type="number" step="0.0001" required></label>
-                <label>Początek Y [mm]<input id="jobStartY" type="number" step="0.0001" required></label>
-                <label>Początek Z [mm]<input id="jobStartZ" type="number" step="0.0001" required></label>
+                <label data-en="Start X [mm]">Początek X [mm]<input id="jobStartX" type="number" step="0.0001" required></label>
+                <label data-en="Start Y [mm]">Początek Y [mm]<input id="jobStartY" type="number" step="0.0001" required></label>
+                <label data-en="Start Z [mm]">Początek Z [mm]<input id="jobStartZ" type="number" step="0.0001" required></label>
               </div>
-              <button type="submit" id="jobPreflight">Zweryfikuj zadanie offline</button>
+              <button type="submit" id="jobPreflight" data-en="Verify job offline">Zweryfikuj zadanie offline</button>
             </fieldset>
           </form>
           <div id="jobPreflightResult" hidden>
-            <h3>Wynik weryfikacji offline</h3>
+            <h3 data-en="Offline verification result">Wynik weryfikacji offline</h3>
             <p id="jobPreflightSummary" class="job-status" role="status" aria-live="polite"></p>
             <dl id="jobPreflightChecks" class="job-checks"></dl>
             <ul id="jobPreflightMessages"></ul>
-            <p id="jobCheckScope" class="job-hint">Materiał, kolizje i pełna precyzja toru oczekują. Wynik częściowy nie dopuszcza zadania do wykonania.</p>
-            <button type="button" id="jobCheckDownload" disabled>Pobierz raport JSON</button>
+            <p id="jobCheckScope" class="job-hint" data-en="Material, collisions and full path precision are pending. A partial result does not permit execution.">Materiał, kolizje i pełna precyzja toru oczekują. Wynik częściowy nie dopuszcza zadania do wykonania.</p>
+            <button type="button" id="jobCheckDownload" disabled data-en="Download report JSON">Pobierz raport JSON</button>
             <div class="job-form"><fieldset id="jobExecutionFields" disabled>
-              <div class="job-inputs"><label>Środowisko symulacji<select id="jobExecutionTarget">
+              <div class="job-inputs"><label data-en="Simulation environment">Środowisko symulacji<select id="jobExecutionTarget">
                 <option value="plant">LinuxCNC + Plant</option>
                 <option value="sim">LinuxCNC sim</option>
               </select></label></div>
-              <button type="button" id="jobExecutionDownload">Pobierz konfigurację symulacji</button>
-              <p class="job-hint">Program, narzędzia i napędy pochodzą z tego zadania.
+              <button type="button" id="jobExecutionDownload" data-en="Download simulation configuration">Pobierz konfigurację symulacji</button>
+              <p class="job-hint" data-en="The program, tools and drives come from this job. Downloading the configuration starts neither the simulator nor the program.">Program, narzędzia i napędy pochodzą z tego zadania.
                 Pobranie konfiguracji nie uruchamia symulatora ani programu.</p>
             </fieldset></div>
           </div>
@@ -303,10 +304,10 @@ Incremental jog: Model-Author: Codex
         <div class="panel-heading">
           <div><div class="eyebrow" data-en="05 / DIAGNOSTICS">05 / DIAGNOSTYKA</div><h2 id="errorsTitle" data-en="Messages and errors">Komunikaty i błędy</h2></div>
         </div>
-        <div id="commandResult" class="command-result" role="status" aria-live="polite">Brak wysłanych poleceń.</div>
+        <div id="commandResult" class="command-result" role="status" aria-live="polite" data-en="No commands sent.">Brak wysłanych poleceń.</div>
         <div class="diagnostic-metrics" aria-label="Metryki komunikacji" data-en-aria-label="Communication metrics">
-          <div data-en="State updates: ">Pakiety: <strong id="stateRate">0.0 stanów/s</strong></div>
-          <div data-en="State age: ">Wiek stanu: <strong id="stateAge">BRAK</strong></div>
+          <div data-en="State updates: ">Pakiety: <strong id="stateRate" data-en="0.0 states/s">0.0 stanów/s</strong></div>
+          <div data-en="State age: ">Wiek stanu: <strong id="stateAge" data-en="NONE">BRAK</strong></div>
           <div data-en="Last ACK: ">Ostatnie ACK: <strong id="ackLatency">—</strong></div>
         </div>
         <div id="lamps" class="diagnostic-lamps" aria-label="Lampki diagnostyczne" data-en-aria-label="Diagnostic indicators" role="group"></div>
@@ -322,7 +323,7 @@ Incremental jog: Model-Author: Codex
         </div>
         <ol id="eventLog" class="event-log" aria-label="Dziennik zdarzeń z godziną" data-en-aria-label="Event log with timestamps"></ol>
         <div class="diagnostic-errors"><strong data-en="Current gateway and CNC errors">Aktualne błędy bramy i CNC</strong>
-          <ul id="errors" class="error-list"><li>Brak danych diagnostycznych.</li></ul>
+          <ul id="errors" class="error-list"><li data-en="No diagnostic data.">Brak danych diagnostycznych.</li></ul>
         </div>
       </section>
     </main>

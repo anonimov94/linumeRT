@@ -22,33 +22,34 @@ const count = (list) => {
   return counts;
 };
 
-export function diffState(prev, next) {
+export function diffState(prev, next, t = (pl) => pl) {
   if (!next || typeof next !== "object") return [];
   const result = [];
   const add = (level, source, text) => result.push(event(level, source, text));
   for (const field of ["task_state", "mode", "interp_state"]) {
     if (value(prev, field) === value(next, field)) continue;
-    const current = String(value(next, field) ?? "nieznany");
-    const names = { task_state: "Zasilanie/E-STOP", mode: "Tryb", interp_state: "Interpreter" };
+    const current = String(value(next, field) ?? t("nieznany", "unknown"));
+    const names = { task_state: t("Zasilanie/E-STOP", "Power/E-STOP"), mode: t("Tryb", "Mode"),
+      interp_state: "Interpreter" };
     const level = field === "task_state"
       ? (current === "estop" ? "alarm" : current === "on" ? "info" : "warn")
       : field === "interp_state" && current === "paused" ? "warn" : "info";
-    add(level, "MASZYNA", names[field] + ": " + current);
+    add(level, t("MASZYNA", "MACHINE"), names[field] + ": " + current);
   }
   if (prev?.all_homed !== next.all_homed && typeof next.all_homed === "boolean") {
-    add(next.all_homed ? "info" : "warn", "BAZOWANIE",
-      next.all_homed ? "Wszystkie osie zbazowane" : "Nie wszystkie osie zbazowane");
+    add(next.all_homed ? "info" : "warn", t("BAZOWANIE", "HOMING"), next.all_homed
+      ? t("Wszystkie osie zbazowane", "All axes homed") : t("Nie wszystkie osie zbazowane", "Not all axes are homed"));
   }
   const previousAxes = axesByName(prev);
   for (const [name, axis] of axesByName(next)) {
     const previous = previousAxes.get(name);
     if (previous?.homed !== axis.homed && typeof axis.homed === "boolean") {
-      add(axis.homed ? "info" : "warn", "OŚ " + name,
-        axis.homed ? "Bazowanie potwierdzone" : "Oś niezbazowana");
+      add(axis.homed ? "info" : "warn", t("OŚ ", "AXIS ") + name,
+        axis.homed ? t("Bazowanie potwierdzone", "Homing confirmed") : t("Oś niezbazowana", "Axis not homed"));
     }
     if (previous?.limit_hit !== axis.limit_hit && typeof axis.limit_hit === "boolean") {
-      add(axis.limit_hit ? "alarm" : "info", "OŚ " + name,
-        axis.limit_hit ? "Krańcówka AKTYWNA" : "Krańcówka zwolniona");
+      add(axis.limit_hit ? "alarm" : "info", t("OŚ ", "AXIS ") + name,
+        axis.limit_hit ? t("Krańcówka AKTYWNA", "Limit switch ACTIVE") : t("Krańcówka zwolniona", "Limit switch released"));
     }
   }
   const previousErrors = count(prev?.errors);
@@ -57,26 +58,26 @@ export function diffState(prev, next) {
     const occurrence = (seen.get(message) || 0) + 1;
     seen.set(message, occurrence);
     if (occurrence > (previousErrors.get(message) || 0)) {
-      add("alarm", "BŁĘDY CNC", message);
+      add("alarm", t("BŁĘDY CNC", "CNC ERRORS"), message);
     }
   }
   const oldError = String(prev?.gateway_error || "");
   const newError = String(next.gateway_error || "");
   if (oldError !== newError) {
-    if (newError) add("alarm", "BRAMA", "Błąd odczytu: " + newError);
-    else add("info", "BRAMA", "Błąd odczytu ustąpił");
+    if (newError) add("alarm", t("BRAMA", "GATEWAY"), t("Błąd odczytu: ", "Read error: ") + newError);
+    else add("info", t("BRAMA", "GATEWAY"), t("Błąd odczytu ustąpił", "Read error cleared"));
   }
   const oldPending = unique(entries(prev?.jog_stop_pending));
   const newPending = unique(entries(next.jog_stop_pending));
   if (oldPending.join("|") !== newPending.join("|")) {
-    if (newPending.length) add("alarm", "JOG", "Stop niepotwierdzony dla: " + newPending.join(", "));
-    else add("info", "JOG", "Brak oczekujących zatrzymań JOG");
+    if (newPending.length) add("alarm", "JOG", t("Stop niepotwierdzony dla: ", "Stop unconfirmed for: ") + newPending.join(", "));
+    else add("info", "JOG", t("Brak oczekujących zatrzymań JOG", "No pending JOG stops"));
   }
   if (prev?.tool !== next.tool && next.tool !== undefined) {
-    add("info", "NARZĘDZIE", "Numer: " + String(next.tool ?? "brak"));
+    add("info", t("NARZĘDZIE", "TOOL"), t("Numer: ", "Number: ") + String(next.tool ?? t("brak", "none")));
   }
   if (prev?.program !== next.program && next.program !== undefined) {
-    add("info", "PROGRAM", "Plik: " + (next.program || "brak"));
+    add("info", "PROGRAM", t("Plik: ", "File: ") + (next.program || t("brak", "none")));
   }
   return result;
 }

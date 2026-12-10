@@ -116,7 +116,8 @@ def create_app(gateway: Gateway, token: str, extra_hosts: tuple[str, ...] = (), 
     @app.post("/api/command")
     def post_command(request: Request, command: Command) -> dict:
         need_token(request)
-        if roles is not None and offset_role_required(command.cmd, "operator"):
+        if roles is not None and offset_role_required(command.cmd, "operator",
+                                                   command.text or ""):
             raise HTTPException(403, OFFSET_ROLE_REQUIRED)
         try:
             gateway.execute(command)
@@ -247,7 +248,8 @@ async def _serve(socket: WebSocket, gateway: Gateway, session: str,
                     continue
                 command = Command.model_validate(data)
                 active_role = "operator" if role_task is not None and not role_task.done() else role
-                if roles is not None and offset_role_required(command.cmd, active_role):
+                if roles is not None and offset_role_required(
+                        command.cmd, active_role, command.text or ""):
                     raise CommandError(OFFSET_ROLE_REQUIRED)
                 await asyncio.to_thread(gateway.execute, command, session)
                 await socket.send_json({"type": "ack", "id": msg_id})
