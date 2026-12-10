@@ -2244,3 +2244,9 @@ Otwarte: próba z fizycznym przytrzymaniem klawisza, przegląd podobieństwa.
 Model-Author: Claude. Kod 603Fh z `lrt-net.0.axis.N.error-code` wybiera alarm katalogu
 (wspólna tabela w `linumert.diag.cia402`, używana też przez scenariusze Plant).
 5 testów `-m linuxcnc` PASS. Otwarte: VFD. NIEZWERYFIKOWANE NA SPRZĘCIE.
+
+## 036/038 — Offsety przez MDI wymagają technologa · 2026-12-10 · Claude
+
+Model-Author: Claude. Przy `--access-db` operator nie wyśle w MDI `G10`, `G92`,
+`G28.1/G30.1`, `G38`, `G43.1`, `M61`, `#…`, wywołań `o<…>` ani numerów G/M z wyrażeniem.
+Programy NC nadal mogą zmieniać offsety; polityka NC pozostaje otwarta.
