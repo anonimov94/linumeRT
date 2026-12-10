@@ -412,3 +412,24 @@ def test_increment_failed_stop_is_retried_and_blocks_restart():
     run(gateway, clock, 1)
     assert x(gateway) == held
     assert gateway.snapshot()[1]["jog_stop_pending"] == []
+
+
+def test_drive_fault_uses_the_alarm_of_its_603f_code(monkeypatch):
+    # Model-Author: Claude. Sesja 035.
+    from linumert_webhmi.__main__ import _demo_machine
+    from linumert_webhmi.backend import FakeBackend
+    from linumert_webhmi.gateway import Gateway
+    from linumert_webhmi.hal_link import HalPins
+
+    backend = FakeBackend(_demo_machine())
+    backend.drive_fault_axes = lambda: ("X",)
+    backend.drive_error_codes = lambda axes: {"X": 0x2310}
+    gateway = Gateway(backend, hal_pins=HalPins(lambda *a: None, 0))
+    gateway.step()
+    codes = [a["code"] for a in gateway.snapshot()[1]["alarms"]]
+    assert "E-4203" in codes and "E-4200" not in codes
+
+    # Kod potrafi wrócić do zera przy trwającej awarii: bez drugiego, ogólnego alarmu.
+    backend.drive_error_codes = lambda axes: {"X": 0}
+    gateway.step()
+    assert "E-4200" not in [a["code"] for a in gateway.snapshot()[1]["alarms"]]

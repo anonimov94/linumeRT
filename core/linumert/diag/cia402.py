@@ -117,6 +117,26 @@ def decode_statusword(word: int) -> StatuswordInfo:
     )
 
 
+# 603Fh → alarm katalogu (drive.h: LRT_DRIVE_FAULT_LIST)
+DRIVE_ALARMS = {0xFF00: "E-4200", 0x8611: "E-4201", 0x2350: "E-4202", 0x2310: "E-4203",
+                0x4310: "E-4204", 0x3200: "E-4205", 0x7305: "E-4206", 0xFF01: "E-4207",
+                0xFF02: "E-4208", 0xFF03: "E-4211", 0x8130: "E-4003"}
+# Parametry katalogu, których sam kod błędu nie niesie.
+_UNKNOWN_PARAMS = {"E-4003": ("ms",), "E-4201": ("error", "limit"), "E-4204": ("temperature",),
+                   "E-4205": ("voltage",)}
+
+
+def drive_alarm(code: int, axis: str) -> tuple[str, dict[str, str]]:
+    """Alarm katalogu i parametry dla kodu 603Fh; nieznany kod to E-4200 z tym kodem."""
+    _check_uint16(code, "Kod błędu")
+    name = DRIVE_ALARMS.get(code, "E-4200")
+    if name == "E-4200":
+        known = code and code not in DRIVE_ALARMS
+        return name, {"axis": axis, "error_code": f"0x{code:04X}" if known else "—"}
+    params = {} if name == "E-4003" else {"axis": axis}
+    return name, params | {key: "—" for key in _UNKNOWN_PARAMS.get(name, ())}
+
+
 def describe_error_code(code: int) -> str:
     """Opisuje grupę kodu błędu 0x603F; nie zgaduje znaczenia dolnego bajtu."""
     _check_uint16(code, "Kod błędu")

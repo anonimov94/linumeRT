@@ -2238,3 +2238,9 @@ Do sprawdzenia: dialog w Chrome na Plant. NIEZWERYFIKOWANE NA SPRZĘCIE.
 Model-Author: Claude. PL/EN dla całego klienta WebHMI i test kompletności. Odbiór
 dialogu M6 i części próby klawiatury w Chrome na LinuxCNC i Plant (raport G2).
 Otwarte: próba z fizycznym przytrzymaniem klawisza, przegląd podobieństwa.
+
+## 035 — Kody napędów w alarmach WebHMI · 2026-12-10 · Claude
+
+Model-Author: Claude. Kod 603Fh z `lrt-net.0.axis.N.error-code` wybiera alarm katalogu
+(wspólna tabela w `linumert.diag.cia402`, używana też przez scenariusze Plant).
+5 testów `-m linuxcnc` PASS. Otwarte: VFD. NIEZWERYFIKOWANE NA SPRZĘCIE.
