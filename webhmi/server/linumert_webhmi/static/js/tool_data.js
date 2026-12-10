@@ -15,9 +15,10 @@ export function toolDataText(info) {
   if (info.status !== "ok") return ["Nie można odczytać bazy narzędzi.", "Cannot read the tool database."];
   const type = TYPES[info.type] ?? ["—", "—"];
   const values = "D " + number(info.d) + " · L " + number(info.l);
+  const polish = values.replace(/(\d)\.(\d)/g, "$1,$2");
   const description = info.description || "—";
   return [
-    "Typ: " + type[0] + " · " + values + " · Opis: " + description,
+    "Typ: " + type[0] + " · " + polish + " · Opis: " + description,
     "Type: " + type[1] + " · " + values + " · Description: " + description,
   ];
 }

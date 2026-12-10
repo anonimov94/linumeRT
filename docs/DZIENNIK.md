@@ -2232,3 +2232,9 @@ z ToolDB (`--tool-db`, domyślnie `--job-tools`). Odczyt tylko do odczytu, bez
 czekania na blokadę bazy. Brak narzędzia i błąd odczytu są widoczne w dialogu.
 Logika ruchu i potwierdzenia M6 bez zmian.
 Do sprawdzenia: dialog w Chrome na Plant. NIEZWERYFIKOWANE NA SPRZĘCIE.
+
+## 037 i odbiór G2 — 2026-12-10 · Claude
+
+Model-Author: Claude. PL/EN dla całego klienta WebHMI i test kompletności. Odbiór
+dialogu M6 i części próby klawiatury w Chrome na LinuxCNC i Plant (raport G2).
+Otwarte: próba z fizycznym przytrzymaniem klawisza, przegląd podobieństwa.

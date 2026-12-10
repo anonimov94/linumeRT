@@ -472,9 +472,9 @@
       "title": "Tryby, JOG i pulpit MPG",
       "prompt": "prompts/sesja-029.md",
       "status": "partial",
-      "progress": "JOG, tryby i edytowalny krok dostępne w HMI. 2026-10-27: sprint właściciela z issue #181, cztery role Codex; implementacja przyrostowego JOG w web i odbiór przeglądarki/LinuxCNC. Końcowe dowody i SHA w PR sprintu; bez deklaracji pełnego odbioru MPG/pulpitu/watchdog HAL. 2026-10-27 Codex: Dodano JOG przytrzymaną Spacją lub Enterem wyłącznie na przycisku konkretnej osi z fokusem. Zwolnienie klawisza i utrata fokusu przycisku wysyłają STOP; autorepeat nie uruchamia ponownie przyrostu. Zachowano podtrzymanie, blokady i obsługę wskaźnika. Pola tekstowe nie obsługują tych skrótów JOG. Node 18 PASS; Python/Windows 97 PASS; browser + FakeBackend PASS (0.001/0.1 mm, continuous Enter, MDI). 2026-11-22 Codex: MPG na Plant zaliczony w CI dla 9 par osi XYZ i kroku 1/10/100 µm, z blokadami MDI/AUTO, bez zaległych impulsów po powrocie do JOG oraz ze Stop podczas ruchu. 2026-11-30: rozliczono dowód Chrome/LinuxCNC/Plant: przyrost Y o 1 mm klawiszem Spacja przy 1280×768 i powrót klawiszem Enter w EN przy 1920×1080 z przejściem Tab (PR #268).",
+      "progress": "JOG, tryby i edytowalny krok dostępne w HMI. 2026-10-27: sprint właściciela z issue #181, cztery role Codex; implementacja przyrostowego JOG w web i odbiór przeglądarki/LinuxCNC. Końcowe dowody i SHA w PR sprintu; bez deklaracji pełnego odbioru MPG/pulpitu/watchdog HAL. 2026-10-27 Codex: Dodano JOG przytrzymaną Spacją lub Enterem wyłącznie na przycisku konkretnej osi z fokusem. Zwolnienie klawisza i utrata fokusu przycisku wysyłają STOP; autorepeat nie uruchamia ponownie przyrostu. Zachowano podtrzymanie, blokady i obsługę wskaźnika. Pola tekstowe nie obsługują tych skrótów JOG. Node 18 PASS; Python/Windows 97 PASS; browser + FakeBackend PASS (0.001/0.1 mm, continuous Enter, MDI). 2026-11-22 Codex: MPG na Plant zaliczony w CI dla 9 par osi XYZ i kroku 1/10/100 µm, z blokadami MDI/AUTO, bez zaległych impulsów po powrocie do JOG oraz ze Stop podczas ruchu. 2026-11-30: rozliczono dowód Chrome/LinuxCNC/Plant: przyrost Y o 1 mm klawiszem Spacja przy 1280×768 i powrót klawiszem Enter w EN przy 1920×1080 z przejściem Tab (PR #268). 2026-12-10 Claude: próba klawiatury w Chrome na LinuxCNC i Plant: blokada JOG w MDI PASS; przyrost Spacja/Enter rusza w dobrą stronę, pełny krok i utrata fokusu wymagają fizycznego przytrzymania klawisza.",
       "remaining": [
-        "Próba docelowego pulpitu G2: przyrosty Spacja/Enter, zatrzymanie ciągłego JOG przy utracie fokusu i blokada JOG w MDI. Wirtualny MPG ma odrębny dowód automatyczny na Plant."
+        "Człowiek przy klawiaturze: pełny krok przyrostowy Spacja/Enter i zatrzymanie ciągłego JOG przy utracie fokusu (docs/raporty/G2.md, 2026-12-10)."
       ],
       "evidence": [
         "docs/DZIENNIK.md",
@@ -561,9 +561,8 @@
       "title": "Ręczna zmiana narzędzia",
       "prompt": "prompts/sesja-034.md",
       "status": "partial",
-      "progress": "Ręczne M6 w WebHMI na Plant: Enter potwierdza T1, anulowanie T2 zachowuje T1 i zgłasza W-2130. Próba RIP sprawdza G43 i ponowienie ze świeżym żądaniem. Chrome przy 1280×768 i 1920×1080 zaliczony dla 0e2360a. 2026-12-09 Claude: dialog M6 pokazuje typ, D, L i opis z ToolDB (--tool-db albo --job-tools, tylko odczyt); testy bez LinuxCNC. Odbiór w Chrome/Plant otwarty.",
+      "progress": "Ręczne M6 w WebHMI na Plant: Enter potwierdza T1, anulowanie T2 zachowuje T1 i zgłasza W-2130. Próba RIP sprawdza G43 i ponowienie ze świeżym żądaniem. Chrome przy 1280×768 i 1920×1080 zaliczony dla 0e2360a. 2026-12-09 Claude: dialog M6 pokazuje typ, D, L i opis z ToolDB (--tool-db albo --job-tools, tylko odczyt); testy bez LinuxCNC. Odbiór w Chrome/Plant otwarty. 2026-12-10 Claude: Chrome na LinuxCNC i Plant: dane T1 w dialogu, potwierdzenie, brak T2 w bazie i anulowanie z W-2130 PASS.",
       "remaining": [
-        "Odbiór danych narzędzia w dialogu w Chrome na Plant.",
         "Rozliczyć opcjonalne wycofanie Z."
       ],
       "evidence": [
@@ -610,9 +609,9 @@
       "title": "Język polski i angielski",
       "prompt": "prompts/sesja-037.md",
       "status": "partial",
-      "progress": "Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR. 2026-11-30 Codex: #260 na main. Odczyt pozycji i FERR mm/cal w PL/EN, osie obrotowe w stopniach, zachowana jednostka JOG. Chrome/Plant, CI i powtórka pełnego RIP PASS po przywróceniu podpowiedzi FERR. 2026-11-30 Codex: #267–269 rozszerzają PL/EN zerowania, sondy, JOG, telemetrii i listy plików NC. Chrome/Plant potwierdza zachowanie parametrów sondy, przyrost JOG z klawiatury oraz zachowanie wybranego pliku przy zmianie języka.",
+      "progress": "Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR. 2026-11-30 Codex: #260 na main. Odczyt pozycji i FERR mm/cal w PL/EN, osie obrotowe w stopniach, zachowana jednostka JOG. Chrome/Plant, CI i powtórka pełnego RIP PASS po przywróceniu podpowiedzi FERR. 2026-11-30 Codex: #267–269 rozszerzają PL/EN zerowania, sondy, JOG, telemetrii i listy plików NC. Chrome/Plant potwierdza zachowanie parametrów sondy, przyrost JOG z klawiatury oraz zachowanie wybranego pliku przy zmianie języka. 2026-12-10 Claude: klient WebHMI ma parę PL/EN dla napisów strony i skryptów oraz test kompletności tests/test_webhmi_i18n.py.",
       "remaining": [
-        "Sprawdzić pozostałe napisy i formaty liczb oraz jednostek poza odebranym odczytem pozycji i FERR, a także dług 007."
+        "Teksty z serwera (powody instancji zadania, wyniki kontroli, problemy raportu) i wpisy dziennika sprzed zmiany języka pozostają po polsku; dług 007."
       ],
       "evidence": [
         "docs/DZIENNIK.md",

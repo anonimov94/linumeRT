@@ -5,7 +5,7 @@ import { toolDataText } from "../../webhmi/server/linumert_webhmi/static/js/tool
 
 test("pełne dane z ToolDB w PL i EN", () => {
   const [pl, en] = toolDataText({ status: "ok", type: "flat", d: 5.98, l: 41.5, description: "Zgrubny" });
-  assert.equal(pl, "Typ: Frez palcowy · D 5.9800 mm · L 41.5000 mm · Opis: Zgrubny");
+  assert.equal(pl, "Typ: Frez palcowy · D 5,9800 mm · L 41,5000 mm · Opis: Zgrubny");
   assert.equal(en, "Type: Flat end mill · D 5.9800 mm · L 41.5000 mm · Description: Zgrubny");
 });
 
