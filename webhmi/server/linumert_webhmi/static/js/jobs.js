@@ -6,22 +6,37 @@ Model-Author: Codex
 
 import { createRunPlots } from "./run_plot.js";
 
-const labels = { machine_model: "Model maszyny", program_and_tools: "Program i narzędzia",
-  units_and_setup: "Jednostki i ustawienie detalu", interpreter: "Interpreter LinuxCNC",
-  motion_limits: "Limity ruchu", material: "Materiał", collisions: "Bryły i strefy",
-  loads: "Obciążenia", execution: "Wykonanie",
-  integrity: "Integralność pakietu" };
-const verdicts = { passed: "Poprawne", pending: "Oczekuje na weryfikację",
-  not_started: "Nie rozpoczęto", failed: "Odrzucone", unavailable: "Niedostępne",
-  incomplete: "Kontrola nieukończona" };
-
-const reportCheckLabels = { machine_model: "Machine model", program_and_tools: "Program and tools",
-  units_and_setup: "Units and workpiece setup", interpreter: "LinuxCNC interpreter",
-  motion_limits: "Motion limits", material: "Material", collisions: "Bodies and zones",
-  loads: "Loads", execution: "Execution", integrity: "Package integrity" };
-const reportCheckVerdicts = { passed: "Passed", pending: "Awaiting verification",
-  not_started: "Not started", failed: "Rejected", unavailable: "Unavailable",
-  incomplete: "Check incomplete" };
+const labels = { machine_model: ["Model maszyny", "Machine model"],
+  program_and_tools: ["Program i narzędzia", "Program and tools"],
+  units_and_setup: ["Jednostki i ustawienie detalu", "Units and workpiece setup"],
+  interpreter: ["Interpreter LinuxCNC", "LinuxCNC interpreter"],
+  motion_limits: ["Limity ruchu", "Motion limits"], material: ["Materiał", "Material"],
+  collisions: ["Bryły i strefy", "Bodies and zones"], loads: ["Obciążenia", "Loads"],
+  execution: ["Wykonanie", "Execution"], integrity: ["Integralność pakietu", "Package integrity"] };
+const verdicts = { passed: ["Poprawne", "Passed"],
+  pending: ["Oczekuje na weryfikację", "Awaiting verification"],
+  not_started: ["Nie rozpoczęto", "Not started"], failed: ["Odrzucone", "Rejected"],
+  unavailable: ["Niedostępne", "Unavailable"],
+  incomplete: ["Kontrola nieukończona", "Check incomplete"] };
+const summaries = { verified: ["Zadanie zweryfikowane offline.", "Job verified offline."],
+  partial: ["Kontrola częściowa — pełna weryfikacja oczekuje.", "Partial check: full verification is pending."],
+  rejected: ["Zadanie odrzucone przez kontrolę.", "The job was rejected by the check."],
+  unavailable: ["Interpreter LinuxCNC niedostępny.", "LinuxCNC interpreter unavailable."],
+  incomplete: ["Kontrola przerwana — wynik niepełny.", "Check interrupted: incomplete result."] };
+const pair = (pl, en) => [pl, en];
+const phases = { starting: ["Uruchamianie", "Starting"], running: ["Wykonywanie", "Running"],
+  paused: ["Wstrzymano", "Paused"], settling: ["Oczekiwanie na ustalenie osi", "Waiting for axes to settle"],
+  stopping: ["Zatrzymywanie", "Stopping"],
+  completed_observed: ["Interpreter zakończył program", "The interpreter finished the program"],
+  aborted: ["Przerwano przez Stop", "Aborted by Stop"], estop: ["Zatrzymanie E-STOP", "E-STOP"],
+  fault: ["Błąd przebiegu", "Run fault"],
+  client_lost: ["Utrata klienta i zatrzymanie E-STOP", "Client lost and E-STOP"],
+  start_timeout: ["Przekroczony czas startu", "Start timed out"],
+  resume_timeout: ["Przekroczony czas wznowienia", "Resume timed out"],
+  settle_timeout: ["Przekroczony czas ustalenia osi", "Axis settling timed out"],
+  unavailable: ["Zapis lub odczyt niepełny", "Incomplete recording or readout"] };
+const instanceVerdicts = { passed: ["Spełnione", "Met"], failed: ["Niespełnione", "Not met"],
+  unavailable: ["Brak odczytu", "No reading"] };
 const outcomes = { completed_observed: ["Program zakończony", "Program completed"],
   aborted: ["Przerwano przez Stop", "Aborted by Stop"], estop: ["Zatrzymanie E-STOP", "E-STOP"],
   client_lost: ["Utrata klienta i E-STOP", "Client lost and E-STOP"],
@@ -63,27 +78,26 @@ export function createJobs(request, language) {
     $("jobCheckDownload").disabled = !checked;
     $("jobExecutionFields").disabled = !online || busy || checked?.status !== "verified";
   }
-  function status(text, error = false) {
-    $("jobStatus").textContent = text;
+  function status(pl, en = pl, error = false) {
+    render($("jobStatus"), pl, en);
     $("jobStatus").className = "job-status" + (error ? " error" : "");
   }
   async function response(path, options) {
     const result = await request(path, options);
     if (!result.ok) {
       const error = await result.json();
-      throw new Error(typeof error.detail === "string" ? error.detail : "Niepoprawne dane zadania.");
+      throw new Error(typeof error.detail === "string" ? error.detail : text("Niepoprawne dane zadania.", "Invalid job data."));
     }
     return result;
   }
-  function showChecks(id, checks, report = false) {
+  function showChecks(id, checks) {
     $(id).replaceChildren();
     for (const [key, verdict] of Object.entries(checks)) {
       const row = document.createElement("div");
       const title = document.createElement("dt");
       const value = document.createElement("dd");
-      title.textContent = report ? text(labels[key], reportCheckLabels[key]) ?? key : labels[key] ?? key;
-      value.textContent = report
-        ? text(verdicts[verdict], reportCheckVerdicts[verdict]) ?? verdict : verdicts[verdict] ?? verdict;
+      render(title, ...(labels[key] ?? [key, key]));
+      render(value, ...(verdicts[verdict] ?? [verdict, verdict]));
       row.append(title, value);
       $(id).appendChild(row);
     }
@@ -168,7 +182,7 @@ export function createJobs(request, language) {
       metric(text("Przegub ", "Joint ") + joint + " (" +
         (joints.joint_axes?.[joint] || "?") + ") · FERR [mm]", values, joints.last3_max_abs_mm?.[joint]);
     }
-    showChecks("jobReportChecks", result.verification.checks, true);
+    showChecks("jobReportChecks", result.verification.checks);
     $("jobReportHash").textContent = text("SHA-256 raportu: ", "Report SHA-256: ") + result.report_id +
       text(". Sprawdzono spójność pliku; źródłowe archiwa są identyfikowane hashami w JSON.",
         ". File integrity checked. The JSON identifies source archives by their hashes.");
@@ -217,16 +231,19 @@ export function createJobs(request, language) {
       const context = await (await response("/api/jobs/context")).json();
       if (current !== generation || !online) return;
       available = context.available;
-      $("jobContext").textContent = available
-        ? "Aktywna maszyna: " + context.machine + " · Baza narzędzi: " + context.tools
-        : context.reason;
+      if (available) {
+        render($("jobContext"), "Aktywna maszyna: " + context.machine + " · Baza narzędzi: " + context.tools,
+          "Active machine: " + context.machine + " · Tool database: " + context.tools);
+      } else render($("jobContext"), context.reason, context.reason);
       const selected = $("jobSource").value;
-      $("jobSource").replaceChildren(new Option("— wybierz program —", ""));
+      const empty = new Option("", "");
+      render(empty, "— wybierz program —", "— select a program —");
+      $("jobSource").replaceChildren(empty);
       for (const name of context.programs || []) $("jobSource").add(new Option(name, name));
       $("jobSource").value = selected;
-      if (available && !context.programs.length) status("Brak plików .lnx w katalogu źródeł.");
+      if (available && !context.programs.length) status("Brak plików .lnx w katalogu źródeł.", "No .lnx files in the source directory.");
     } catch (error) {
-      if (current === generation) { available = false; status(error.message, true); }
+      if (current === generation) { available = false; status(error.message, error.message, true); }
     }
     controls();
   }
@@ -234,7 +251,10 @@ export function createJobs(request, language) {
     event.preventDefault();
     if (!online || !available || busy || !$("jobForm").reportValidity()) return;
     const origin = ["jobX", "jobY", "jobZ"].map((id) => Number($(id).value));
-    if (!origin.every(Number.isFinite)) { status("Wpisz trzy skończone współrzędne.", true); return; }
+    if (!origin.every(Number.isFinite)) {
+      status("Wpisz trzy skończone współrzędne.", "Enter three finite coordinates.", true);
+      return;
+    }
     busy = true;
     prepared = null;
     jobId = null;
@@ -243,7 +263,7 @@ export function createJobs(request, language) {
     $("jobPreflightResult").hidden = true;
     $("jobResult").hidden = true;
     controls();
-    status("Przygotowywanie pakietu…");
+    status("Przygotowywanie pakietu…", "Preparing the package…");
     try {
       const payload = { program: $("jobSource").value, name: $("jobName").value,
         origin, offset: $("jobOffset").value };
@@ -256,8 +276,9 @@ export function createJobs(request, language) {
       $("jobId").textContent = result.manifest.job_id;
       showChecks("jobChecks", result.report.checks);
       $("jobResult").hidden = false;
-      status("Pakiet „" + result.name + "” przygotowany. Weryfikacja toru oczekuje.");
-    } catch (error) { status(error.message, true); }
+      status("Pakiet „" + result.name + "” przygotowany. Weryfikacja toru oczekuje.",
+        "Package “" + result.name + "” prepared. Path verification is pending.");
+    } catch (error) { status(error.message, error.message, true); }
     finally { busy = false; controls(); }
   });
   $("jobPreflightForm").addEventListener("submit", async (event) => {
@@ -270,30 +291,35 @@ export function createJobs(request, language) {
     checked = null;
     $("jobPreflightResult").hidden = true;
     controls();
-    status("Kontrola w interpreterze LinuxCNC…");
+    status("Kontrola w interpreterze LinuxCNC…", "Checking in the LinuxCNC interpreter…");
     try {
       const result = await (await response("/api/jobs/" + encodeURIComponent(prepared) + "/verify",
         { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ job_id: jobId, start_mm }) })).json();
       if (current !== generation || !online) return;
       checked = result;
-      const summary = { verified: "Zadanie zweryfikowane offline.",
-        partial: "Kontrola częściowa — pełna weryfikacja oczekuje.",
-        rejected: "Zadanie odrzucone przez kontrolę.", unavailable: "Interpreter LinuxCNC niedostępny.",
-        incomplete: "Kontrola przerwana — wynik niepełny." }[result.status] || "Wynik niepełny.";
-      $("jobPreflightSummary").textContent = summary;
+      const summary = summaries[result.status] || ["Wynik niepełny.", "Incomplete result."];
+      render($("jobPreflightSummary"), ...summary);
       const diagnostic = result.material_diagnostic;
-      const executionNote = result.status === "verified"
-        ? "Przed uruchomieniem trzeba powiązać pakiet z aktualną instancją maszyny. "
-        : "Wynik częściowy nie dopuszcza wykonania. ";
-      $("jobCheckScope").textContent = diagnostic
-        ? "Dokładny tor LinuxCNC; diagnostyka materiału 2.5D i zadeklarowanych brył. " +
+      const note = result.status === "verified"
+        ? ["Przed uruchomieniem trzeba powiązać pakiet z aktualną instancją maszyny. ",
+          "Before running, bind the package to the current machine instance. "]
+        : ["Wynik częściowy nie dopuszcza wykonania. ", "A partial result does not permit execution. "];
+      const scope = diagnostic
+        ? pair("Dokładny tor LinuxCNC; diagnostyka materiału 2.5D i zadeklarowanych brył. " +
           "Usunięty materiał: " + diagnostic.removed_mm3.toFixed(1) + " mm³. " +
           "Czas ruchów od " + diagnostic.time_lower_bound_s.toFixed(1) + " s. " +
-          executionNote + "Szczegóły i ograniczenia w raporcie JSON."
+          note[0] + "Szczegóły i ograniczenia w raporcie JSON.",
+        "Exact LinuxCNC path; 2.5D material and declared body diagnostics. " +
+          "Removed material: " + diagnostic.removed_mm3.toFixed(1) + " mm³. " +
+          "Motion time at least " + diagnostic.time_lower_bound_s.toFixed(1) + " s. " +
+          note[1] + "Details and limits are in the report JSON.")
         : result.checks.motion_limits === "passed"
-          ? "Limity osi sprawdzone na dokładnym torze LinuxCNC. Diagnostyka materiału nieukończona. Wynik częściowy nie dopuszcza wykonania."
-          : "Materiał, kolizje i pełna precyzja toru oczekują. Wynik częściowy nie dopuszcza zadania do wykonania.";
+          ? ["Limity osi sprawdzone na dokładnym torze LinuxCNC. Diagnostyka materiału nieukończona. Wynik częściowy nie dopuszcza wykonania.",
+            "Axis limits checked on the exact LinuxCNC path. Material diagnostics are incomplete. A partial result does not permit execution."]
+          : ["Materiał, kolizje i pełna precyzja toru oczekują. Wynik częściowy nie dopuszcza zadania do wykonania.",
+            "Material, collisions and full path precision are pending. A partial result does not permit execution."];
+      render($("jobCheckScope"), ...scope);
       showChecks("jobPreflightChecks", result.checks);
       $("jobPreflightMessages").replaceChildren();
       for (const message of result.messages) {
@@ -302,8 +328,8 @@ export function createJobs(request, language) {
         $("jobPreflightMessages").appendChild(item);
       }
       $("jobPreflightResult").hidden = false;
-      status(summary, !["partial", "verified"].includes(result.status));
-    } catch (error) { status(error.message, true); }
+      status(...summary, !["partial", "verified"].includes(result.status));
+    } catch (error) { status(error.message, error.message, true); }
     finally { busy = false; controls(); }
   });
   $("jobCheckDownload").addEventListener("click", () => {
@@ -320,8 +346,9 @@ export function createJobs(request, language) {
         { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ job_id: jobId, verification_id: checked.report_id, target }) });
       download(await result.blob(), prepared + "-" + target + ".zip");
-      status("Konfiguracja symulacji pobrana. Uruchomienie i powiązanie z maszyną to kolejny krok.");
-    } catch (error) { status(error.message, true); }
+      status("Konfiguracja symulacji pobrana. Uruchomienie i powiązanie z maszyną to kolejny krok.",
+        "Simulation configuration downloaded. Starting it and binding the machine is the next step.");
+    } catch (error) { status(error.message, error.message, true); }
     finally { busy = false; controls(); }
   });
   $("jobDownload").addEventListener("click", async () => {
@@ -331,7 +358,7 @@ export function createJobs(request, language) {
     try {
       const result = await response("/api/jobs/" + encodeURIComponent(prepared) + "/archive");
       download(await result.blob(), prepared + ".zip");
-    } catch (error) { status(error.message, true); }
+    } catch (error) { status(error.message, error.message, true); }
     finally { busy = false; controls(); }
   });
   controls();
@@ -345,7 +372,8 @@ export function createJobs(request, language) {
     const instance = state?.execution;
     $("jobInstance").hidden = !instance;
     if (instance) {
-      $("jobInstanceIdentity").textContent = "Zadanie " + instance.job_id + " · " + instance.target;
+      render($("jobInstanceIdentity"), "Zadanie " + instance.job_id + " · " + instance.target,
+        "Job " + instance.job_id + " · " + instance.target);
       $("jobInstanceStatus").textContent = instance.reason;
       const run = instance.run;
       if ((run?.run_id || null) !== runId) {
@@ -355,25 +383,19 @@ export function createJobs(request, language) {
       terminalRun = !!run && ["completed_observed", "aborted", "estop", "fault", "start_timeout",
         "resume_timeout", "settle_timeout", "unavailable", "client_lost"].includes(run.phase);
       controls();
-      const phases = { starting: "Uruchamianie", running: "Wykonywanie", paused: "Wstrzymano",
-        settling: "Oczekiwanie na ustalenie osi",
-        stopping: "Zatrzymywanie", completed_observed: "Interpreter zakończył program",
-        aborted: "Przerwano przez Stop", estop: "Zatrzymanie E-STOP", fault: "Błąd przebiegu",
-        client_lost: "Utrata klienta i zatrzymanie E-STOP",
-        start_timeout: "Przekroczony czas startu", resume_timeout: "Przekroczony czas wznowienia",
-        settle_timeout: "Przekroczony czas ustalenia osi",
-        unavailable: "Zapis lub odczyt niepełny" };
-      $("jobRunStatus").textContent = run
-        ? (phases[run.phase] || run.phase) + " · " + run.elapsed_s.toFixed(1) +
-          " s · linia " + run.line + " · próbek " + run.samples : "Jeszcze nie uruchomiono zadania.";
+      if (run) {
+        const [pl, en] = phases[run.phase] || [run.phase, run.phase];
+        const time = " · " + run.elapsed_s.toFixed(1) + " s · ";
+        render($("jobRunStatus"), pl + time + "linia " + run.line + " · próbek " + run.samples,
+          en + time + "line " + run.line + " · samples " + run.samples);
+      } else render($("jobRunStatus"), "Jeszcze nie uruchomiono zadania.", "The job has not been run yet.");
       $("jobInstanceChecks").replaceChildren();
       for (const check of Object.values(instance.checks || {})) {
         const row = document.createElement("div");
         const title = document.createElement("dt");
         const verdict = document.createElement("dd");
         title.textContent = check.reason;
-        verdict.textContent = { passed: "Spełnione", failed: "Niespełnione",
-          unavailable: "Brak odczytu" }[check.status] || check.status;
+        render(verdict, ...(instanceVerdicts[check.status] || [check.status, check.status]));
         row.append(title, verdict);
         $("jobInstanceChecks").appendChild(row);
       }

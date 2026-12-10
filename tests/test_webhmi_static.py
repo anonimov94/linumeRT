@@ -60,7 +60,7 @@ def test_e2e_selectors_still_exist():
                      'id="logClear"', 'id="lamps"', 'id="stateRate"',
                      'id="stateAge"', 'id="ackLatency"', 'id="jogStatus"'):
         assert selector in html, selector
-    assert '<th title="Błąd nadążania">FERR</th>' in html
+    assert '<th title="Błąd nadążania" data-en-title="Following error">FERR</th>' in html
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js nie jest zainstalowany")

@@ -10,9 +10,11 @@ export function bindLanguage(doc) {
   const labels = [...doc.querySelectorAll("[data-en]")].map((element) => ({
     element, text: element.firstChild, pl: element.firstChild.data,
   }));
-  const accessibleLabels = [...doc.querySelectorAll("[data-en-aria-label]")].map((element) => ({
-    element, pl: element.getAttribute("aria-label"),
-  }));
+  const attributes = [["aria-label", "enAriaLabel"], ["placeholder", "enPlaceholder"], ["title", "enTitle"]]
+    .flatMap(([name, key]) => [...doc.querySelectorAll("[data-en-" + name + "]")]
+      .map((element) => ({ element, name, key, pl: element.getAttribute(name) })));
+  // Messages written by render(); switching the language rewrites the ones still on the page.
+  const messages = new Map();
   let language = "pl";
 
   function apply(value) {
@@ -22,9 +24,13 @@ export function bindLanguage(doc) {
       text.data = language === "en" ? element.dataset.en : pl;
       element.lang = language;
     }
-    for (const { element, pl } of accessibleLabels) {
-      element.setAttribute("aria-label", language === "en" ? element.dataset.enAriaLabel : pl);
+    for (const { element, name, key, pl } of attributes) {
+      element.setAttribute(name, language === "en" ? element.dataset[key] : pl);
       element.lang = language;
+    }
+    for (const [element, [pl, en]] of messages) {
+      if (element.isConnected === false) messages.delete(element);
+      else render(element, pl, en);
     }
   }
 
@@ -43,6 +49,7 @@ export function bindLanguage(doc) {
   });
   const text = (pl, en) => language === "en" ? en : pl;
   function render(element, pl, en) {
+    messages.set(element, [pl, en]);
     const value = text(pl, en);
     if (element.textContent !== value) element.textContent = value;
     if (element.lang !== language) element.lang = language;

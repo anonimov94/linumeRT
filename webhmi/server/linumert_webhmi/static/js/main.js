@@ -191,24 +191,25 @@ function renderPrograms(items) {
 }
 function send(command, onReply = null) {
   const id = connection.send(command, onReply);
-  if (id === null) result("Nie wysłano polecenia: brak aktywnego WebSocket.", "error");
+  if (id === null) result("Nie wysłano polecenia: brak aktywnego WebSocket.", "error",
+    "Command not sent: no active WebSocket.");
   return id;
 }
 function execute(command) {
   const key = command.cmd === "mode" ? "mode:" + command.mode : command.cmd;
   const rule = access(key);
   if (!rule.ok) {
-    result("Zablokowano " + key + ": " + rule.reason, "error");
-    journal.add("warn", "BLOKADA", key + ": " + rule.reason);
+    result(language.text("Zablokowano ", "Blocked ") + key + ": " + rule.reason, "error");
+    journal.add("warn", language.text("BLOKADA", "BLOCKED"), key + ": " + rule.reason);
     return;
   }
   // STOP i E-STOP wysyłamy bez opóźniania przez inne polecenia.
   if (command.cmd === "stop" || command.cmd === "estop") {
     send(command);
-    jog.stop("Polecenie zatrzymania operatora");
+    jog.stop(language.text("Polecenie zatrzymania operatora", "Operator stop command"));
     if (command.cmd === "stop") jog.retryStop();
   } else {
-    jog.stop("Zmiana polecenia operatora");
+    jog.stop(language.text("Zmiana polecenia operatora", "Operator command changed"));
     send(command);
   }
 }
@@ -255,14 +256,17 @@ $("roleForm").addEventListener("submit", (event) => {
 $("roleLogout").addEventListener("click", () => changeRole({ cmd: "role_logout" }));
 
 const connection = createConnection({
+  text: language.text,
   onStatus(text, online, english) {
     jobs?.setOnline(online);
     linkText = [text, english];
     language.render($("connectionStatus"), ...linkText);
     $("connectionStatus").className = "status-tag " + (online ? "online" : "offline");
     if (text !== previousLinkStatus) {
-      if (online) journal.add("info", "ŁĄCZE", "Połączono i uwierzytelniono WebSocket");
-      else if (text === "ŁĄCZENIE") journal.add("info", "ŁĄCZE", "Łączenie z bramą");
+      if (online) journal.add("info", language.text("ŁĄCZE", "LINK"),
+        language.text("Połączono i uwierzytelniono WebSocket", "WebSocket connected and authenticated"));
+      else if (english === "CONNECTING") journal.add("info", language.text("ŁĄCZE", "LINK"),
+        language.text("Łączenie z bramą", "Connecting to the gateway"));
       previousLinkStatus = text;
     }
     updateControls();
@@ -270,11 +274,12 @@ const connection = createConnection({
   onState(next, nextVersion, access) {
     accessRole = access?.role ?? null;
     renderRole();
-    if (!next.read_only) journal.appendAll(diffState(state, next));
+    if (!next.read_only) journal.appendAll(diffState(state, next, language.text));
     state = next;
     receivedAt = Date.now();
     stateReceipts.push(receivedAt);
-    if (!telemetryWasFresh && !state.read_only) journal.add("info", "TELEMETRIA", "Dane aktualne");
+    if (!telemetryWasFresh && !state.read_only) journal.add("info", language.text("TELEMETRIA", "TELEMETRY"),
+      language.text("Dane aktualne", "Data is current"));
     telemetryWasFresh = true;
     version = nextVersion;
     document.body.classList.toggle("report-viewer", state.read_only === true);
@@ -304,17 +309,17 @@ const connection = createConnection({
   },
   onReply(reply, command, latencyMs) {
     const cmd = command ?? "id=" + String(reply.id ?? "?");
-    journal.add(reply.type === "error" ? "alarm" : "info", "POLECENIE",
+    journal.add(reply.type === "error" ? "alarm" : "info", language.text("POLECENIE", "COMMAND"),
       (reply.type === "error" ? "ERROR " : "ACK ") + cmd + " (#" + String(reply.id ?? "?") +
       ")" + (Number.isFinite(latencyMs) ? " " + Math.round(latencyMs) + " ms" : "") +
-      (reply.type === "error" ? ": " + String(reply.message ?? "błąd") : ""));
+      (reply.type === "error" ? ": " + String(reply.message ?? language.text("błąd", "error")) : ""));
     if (reply.type === "ack" && Number.isFinite(latencyMs)) lastAckMs = latencyMs;
     if (reply.type === "error") {
-      const message = "ODRZUCONO [" + (command ?? reply.id ?? "?") + "]: " +
-        String(reply.message ?? "Nieznany błąd");
+      const message = language.text("ODRZUCONO [", "REJECTED [") + (command ?? reply.id ?? "?") + "]: " +
+        String(reply.message ?? language.text("Nieznany błąd", "Unknown error"));
       result(message, "error");
       banner(message);
-      if (jog.isActive()) jog.stop("Odmowa bramy");
+      if (jog.isActive()) jog.stop(language.text("Odmowa bramy", "Gateway refusal"));
     } else if (command && command !== "jog" && command !== "jog_keepalive") {
       const reference = "[" + command + "] ID " + reply.id;
       result("POTWIERDZONO " + reference, "ok", "ACKNOWLEDGED " + reference);
@@ -327,18 +332,18 @@ const connection = createConnection({
     rolePending = false;
     $("rolePin").value = "";
     renderRole();
-    journal.add("warn", "ŁĄCZE", "Rozłączono: " + message);
+    journal.add("warn", language.text("ŁĄCZE", "LINK"), language.text("Rozłączono: ", "Disconnected: ") + message);
     telemetryWasFresh = false;
     receivedAt = 0;
     sentToolRequest = null;
     jog.onLost();
-    result(message + " — sprawdź fizyczny stan maszyny.", "error");
+    result(message + language.text(" — sprawdź fizyczny stan maszyny.", " — check the physical machine state."), "error");
     banner("BRAK POŁĄCZENIA. DRO NIEAKTUALNE. Nie potwierdzono stanu ruchu.",
       "DISCONNECTED. DRO IS STALE. Motion state is unconfirmed.");
     updateControls();
   },
   onError(message) {
-    journal.add("alarm", "KLIENT", message);
+    journal.add("alarm", language.text("KLIENT", "CLIENT"), message);
     result(message, "error"); banner(message);
   },
 });
@@ -373,7 +378,7 @@ jog = createJog({
   onEvent(level, source, text) { journal.add(level, source, text); },
   onChange() { updateControls(); },
 });
-dro = createDRO(jog, () => jog.stop("Zmiana konfiguracji osi"), language);
+dro = createDRO(jog, () => jog.stop(language.text("Zmiana konfiguracji osi", "Axis configuration changed")), language);
 
 const mdiHint = document.createElement("span");
 mdiHint.className = "interlock-reason";
@@ -426,8 +431,8 @@ $("connect").addEventListener("click", () => {
   }
 });
 $("disconnect").addEventListener("click", () => {
-  jog.stop("Rozłączenie na żądanie operatora");
-  connection.close("Operator rozłączył panel");
+  jog.stop(language.text("Rozłączenie na żądanie operatora", "Disconnect requested by the operator"));
+  connection.close(language.text("Operator rozłączył panel", "The operator disconnected the panel"));
 });
 $("token").addEventListener("keydown", (event) => {
   if (event.key === "Enter") { event.preventDefault(); $("connect").click(); }
@@ -436,16 +441,18 @@ $("mdiForm").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!access("mdi").ok) {
     result("MDI: " + access("mdi").reason, "error");
-    journal.add("warn", "BLOKADA", "MDI: " + access("mdi").reason);
+    journal.add("warn", language.text("BLOKADA", "BLOCKED"), "MDI: " + access("mdi").reason);
     return;
   }
   const text = $("mdiText").value.trim();
   if (!text || text.length > 200 || /[\r\n\x00-\x1f]/.test(text)) {
-    result("MDI: jedna niepusta linia, maks. 200 znaków.", "error");
-    journal.add("warn", "BLOKADA", "MDI: niepoprawne polecenie");
+    result("MDI: jedna niepusta linia, maks. 200 znaków.", "error",
+      "MDI: one non-empty line, max. 200 characters.");
+    journal.add("warn", language.text("BLOKADA", "BLOCKED"),
+      language.text("MDI: niepoprawne polecenie", "MDI: invalid command"));
     return;
   }
-  jog.stop("Wysyłanie MDI");
+  jog.stop(language.text("Wysyłanie MDI", "Sending MDI"));
   send({ cmd: "mdi", text });
 });
 
@@ -454,28 +461,29 @@ const watch = setInterval(() => {
   if (connection.ready()) {
     if (currentAge > FRESH_MS && telemetryWasFresh) {
       telemetryWasFresh = false;
-      journal.add("warn", "TELEMETRIA", "NIEAKTUALNE: " + Math.round(currentAge) + " ms");
+      journal.add("warn", language.text("TELEMETRIA", "TELEMETRY"),
+        language.text("NIEAKTUALNE: ", "STALE: ") + Math.round(currentAge) + " ms");
     }
     if (currentAge > FRESH_MS) {
-      jog.stop("Telemetria starsza niż 500 ms");
+      jog.stop(language.text("Telemetria starsza niż 500 ms", "Telemetry older than 500 ms"));
       const ageMs = Math.round(currentAge);
       banner("NIEAKTUALNA TELEMETRIA (" + ageMs + " ms). JOG ZABLOKOWANY.",
         "STALE TELEMETRY (" + ageMs + " ms). JOG IS BLOCKED.");
     }
     if (currentAge > LOST_MS) {
-      jog.stop("Brak stanu dłużej niż 2 sekundy");
-      connection.close("Brak telemetrii przez ponad 2 sekundy");
+      jog.stop(language.text("Brak stanu dłużej niż 2 sekundy", "No state for over 2 seconds"));
+      connection.close(language.text("Brak telemetrii przez ponad 2 sekundy", "No telemetry for over 2 seconds"));
     }
   } else if (connection.isOpening() && connection.ageFromOpen() > LOST_MS) {
-    connection.close("Brak pierwszego stanu bramy przez ponad 2 sekundy");
+    connection.close(language.text("Brak pierwszego stanu bramy przez ponad 2 sekundy", "No first gateway state for over 2 seconds"));
   }
   updateControls();
 }, 100);
 
 window.addEventListener("pagehide", () => {
   clearInterval(watch);
-  jog.stop("Zamknięcie karty");
-  connection.close("Zamknięcie karty");
+  jog.stop(language.text("Zamknięcie karty", "Tab closed"));
+  connection.close(language.text("Zamknięcie karty", "Tab closed"));
 });
 $("operatorLanguage").addEventListener("change", () => {
   if (!state?.read_only) renderAlarms(state?.alarms);

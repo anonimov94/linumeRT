@@ -29,6 +29,7 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
   let stopPending = false;
   let stopAcked = false;
   let unitAxis = "X";
+  const t = (pl, en) => language.text(pl, en);
 
   function renderStatus() {
     if (phase === "moving") {
@@ -56,18 +57,19 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
     if (timer !== null) clearInterval(timer);
     timer = null;
   }
-  function stop(why = "Zatrzymywanie jogu") {
+  function stop(why = t("Zatrzymywanie jogu", "Stopping jog")) {
     if (!active) return;
     const axis = active.axis;
     active = null;
     clearTimer();
     reason = why;
-    onEvent("warn", "JOG", "Żądanie STOP dla osi " + axis + " — " + why);
+    onEvent("warn", "JOG", t("Żądanie STOP dla osi ", "STOP requested for axis ") + axis + " — " + why);
     stopAcked = false;
     indicate("stopping");
     const id = send({ cmd: "jog_stop", axis }, (reply) => {
       if (reply.type === "error") {
-        fault("Niepotwierdzony JOG STOP: " + String(reply.message || "błąd bramy"));
+        fault(t("Niepotwierdzony JOG STOP: ", "Unconfirmed JOG STOP: ") +
+          String(reply.message || t("błąd bramy", "gateway error")));
       } else {
         stopAcked = true;
         if (!stopPending) {
@@ -76,7 +78,7 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
         }
       }
     });
-    if (id === null) fault("JOG STOP nie został wysłany — brak łączności.");
+    if (id === null) fault(t("JOG STOP nie został wysłany — brak łączności.", "JOG STOP was not sent: no connection."));
   }
   function fault(message) {
     clearTimer();
@@ -87,18 +89,18 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
   }
   function retryStop() {
     if (phase !== "fault" || !ready()) return;
-    reason = "Ponawianie zatrzymania jogu";
-    onEvent("warn", "JOG", "Ponowne żądanie JOG STOP");
+    reason = t("Ponawianie zatrzymania jogu", "Retrying the jog stop");
+    onEvent("warn", "JOG", t("Ponowne żądanie JOG STOP", "JOG STOP requested again"));
     stopAcked = false;
     indicate("stopping");
     const id = send({ cmd: "jog_stop" }, (reply) => {
-      if (reply.type === "error") fault("JOG STOP nadal niepotwierdzony: " + String(reply.message));
+      if (reply.type === "error") fault(t("JOG STOP nadal niepotwierdzony: ", "JOG STOP still unconfirmed: ") + String(reply.message));
       else {
         stopAcked = true;
         if (!stopPending) { reason = ""; indicate("idle"); }
       }
     });
-    if (id === null) fault("Nie można ponowić JOG STOP.");
+    if (id === null) fault(t("Nie można ponowić JOG STOP.", "Cannot retry JOG STOP."));
   }
   function start(event, axis, direction, keyboard = false) {
     if (!AXES.has(axis) || (!keyboard && (!event.isPrimary || event.button !== 0))) return;
@@ -117,12 +119,12 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
     units(axis);
     if (!keyboard) {
       try { event.currentTarget.setPointerCapture(event.pointerId); }
-      catch (_) { stop("Utrata przechwycenia wskaźnika"); return; }
+      catch (_) { stop(t("Utrata przechwycenia wskaźnika", "Pointer capture lost")); return; }
     }
     function pulse() {
       if (!active) return;
       if (!ready() || !mayJog(axis) || document.hidden || !document.hasFocus()) {
-        stop("Utrata warunków bezpiecznego JOG"); return;
+        stop(t("Utrata warunków bezpiecznego JOG", "Safe JOG conditions lost")); return;
       }
       const command = active.distance === null
         ? { cmd: "jog", axis, speed: active.speed }
@@ -131,17 +133,17 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
       active.sent = true;
       const id = send(command, (reply) => {
         if (reply.type === "error" && phase === "moving") {
-          onAlarm("Odrzucono JOG: " + String(reply.message || "błąd"));
-          stop("Brama odrzuciła JOG");
+          onAlarm(t("Odrzucono JOG: ", "JOG rejected: ") + String(reply.message || t("błąd", "error")));
+          stop(t("Brama odrzuciła JOG", "The gateway rejected JOG"));
         }
       });
-      if (id === null) stop("Błąd wysyłania JOG");
+      if (id === null) stop(t("Błąd wysyłania JOG", "Cannot send JOG"));
     }
     pulse();
     if (active && timer === null) {
       onEvent("info", "JOG", "START " + axis + " " +
         (direction > 0 ? "+" : "−") + " " + magnitude + " " + unit(axis) +
-        (distance === null ? " · ciągły" : " · krok " + distance + " " + incrementUnit.textContent));
+        (distance === null ? t(" · ciągły", " · continuous") : t(" · krok ", " · step ") + distance + " " + incrementUnit.textContent));
       timer = setInterval(pulse, INTERVAL_MS);
     }
   }
@@ -157,7 +159,7 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
     for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
       node.addEventListener(eventName, (event) => {
         if (active && active.key === null && active.pointerId === event.pointerId) {
-          stop("Zwolnienie przycisku JOG");
+          stop(t("Zwolnienie przycisku JOG", "JOG button released"));
         }
       });
     }
@@ -172,11 +174,11 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
       if (event.key !== " " && event.key !== "Enter") return;
       event.preventDefault();
       if (active && active.node === node && active.key === event.key) {
-        stop("Zwolnienie klawisza JOG");
+        stop(t("Zwolnienie klawisza JOG", "JOG key released"));
       }
     });
     node.addEventListener("blur", () => {
-      if (active && active.node === node && active.key !== null) stop("Utrata fokusu przycisku JOG");
+      if (active && active.node === node && active.key !== null) stop(t("Utrata fokusu przycisku JOG", "JOG button lost focus"));
     });
     node.addEventListener("pointerenter", () => { if (!active) units(axis); });
     node.addEventListener("focus", () => { if (!active) units(axis); });
@@ -184,35 +186,35 @@ export function createJog({ send, ready, mayJog, onAlarm, onChange, language, on
   }
   function onState(state) {
     stopPending = Array.isArray(state?.jog_stop_pending) && state.jog_stop_pending.length > 0;
-    if (stopPending && phase === "idle") fault("Brama zgłasza niepotwierdzony stop jogu.");
+    if (stopPending && phase === "idle") fault(t("Brama zgłasza niepotwierdzony stop jogu.", "The gateway reports an unconfirmed jog stop."));
     if (phase === "stopping" && stopAcked && !stopPending) {
       reason = "";
       indicate("idle");
     }
-    if (active && (!mayJog(active.axis) || !ready())) stop("Zmiana stanu maszyny");
+    if (active && (!mayJog(active.axis) || !ready())) stop(t("Zmiana stanu maszyny", "Machine state changed"));
   }
   function onLost() {
     if (active || phase === "stopping") {
       clearTimer();
       active = null;
-      fault("Połączenie utracone przed potwierdzeniem zatrzymania JOG.");
+      fault(t("Połączenie utracone przed potwierdzeniem zatrzymania JOG.", "Connection lost before the JOG stop was confirmed."));
     }
   }
   function canStart() { return phase === "idle"; }
   function isActive() { return Boolean(active); }
   slider.addEventListener("input", () => {
     units(active?.axis || "X");
-    if (active) stop("Zmiana prędkości podczas JOG");
+    if (active) stop(t("Zmiana prędkości podczas JOG", "Speed changed during JOG"));
   });
   increment.addEventListener("change", () => {
-    if (active) stop("Zmiana przyrostu podczas JOG");
+    if (active) stop(t("Zmiana przyrostu podczas JOG", "Increment changed during JOG"));
     onChange();
   });
-  window.addEventListener("blur", () => stop("Utrata fokusu okna"));
+  window.addEventListener("blur", () => stop(t("Utrata fokusu okna", "Window lost focus")));
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stop("Ukrycie karty");
+    if (document.hidden) stop(t("Ukrycie karty", "Tab hidden"));
   });
-  window.addEventListener("pagehide", () => stop("Zamknięcie karty"));
+  window.addEventListener("pagehide", () => stop(t("Zamknięcie karty", "Tab closed")));
   function refreshLanguage() {
     units(unitAxis);
     renderStatus();

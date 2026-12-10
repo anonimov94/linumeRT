@@ -5,6 +5,7 @@ Model-Author: ChatGPT
 "use strict";
 
 export function createConnection(handlers) {
+  const t = handlers.text ?? ((pl) => pl);
   let token = ""; // wyłącznie pamięć bieżącej karty; bez storage i URL
   let ws = null;
   let authenticated = false;
@@ -46,11 +47,11 @@ export function createConnection(handlers) {
       pending.set(id, { cmd: command.cmd, onReply, sentAt: performance.now() });
       return id;
     } catch (_) {
-      handlers.onError("Nie można wysłać " + command.cmd + " przez WebSocket");
+      handlers.onError(t("Nie można wysłać ", "Cannot send ") + command.cmd + t(" przez WebSocket", " over WebSocket"));
       return null;
     }
   }
-  function close(reason = "Rozłączono") {
+  function close(reason = t("Rozłączono", "Disconnected")) {
     const old = ws;
     ws = null;
     authenticated = false;
@@ -63,7 +64,7 @@ export function createConnection(handlers) {
     if (isOpening()) return false;
     if (value) token = value;
     if (token.length < 16) {
-      handlers.onError("Token musi mieć co najmniej 16 znaków.");
+      handlers.onError(t("Token musi mieć co najmniej 16 znaków.", "The token needs at least 16 characters."));
       return false;
     }
     const url = new URL("/ws", window.location.href);
@@ -71,7 +72,7 @@ export function createConnection(handlers) {
     let next;
     try { next = new WebSocket(url.href); }
     catch (_) {
-      handlers.onError("Nie udało się utworzyć połączenia WebSocket.");
+      handlers.onError(t("Nie udało się utworzyć połączenia WebSocket.", "Cannot open the WebSocket connection."));
       return false;
     }
     ws = next;
@@ -86,11 +87,11 @@ export function createConnection(handlers) {
       if (ws !== next) return;
       let data;
       try { data = JSON.parse(event.data); }
-      catch (_) { handlers.onError("Brama wysłała niepoprawny JSON."); return; }
+      catch (_) { handlers.onError(t("Brama wysłała niepoprawny JSON.", "The gateway sent invalid JSON.")); return; }
       if (data.type === "state") {
         if (!data.state || data.state.schema !== 1) {
-          handlers.onError("Niezgodny schemat bramy (oczekiwano schema=1).");
-          close("Nieobsługiwany schemat");
+          handlers.onError(t("Niezgodny schemat bramy (oczekiwano schema=1).", "Gateway schema mismatch (expected schema=1)."));
+          close(t("Nieobsługiwany schemat", "Unsupported schema"));
           return;
         }
         if (!authenticated) {
@@ -121,17 +122,17 @@ export function createConnection(handlers) {
       authenticated = false;
       stopAlive();
       publish("ROZŁĄCZONO (" + event.code + ")", "DISCONNECTED (" + event.code + ")");
-      notifyDisconnect("Utrata WebSocket (" + event.code + ")");
+      notifyDisconnect(t("Utrata WebSocket (", "WebSocket lost (") + event.code + ")");
     });
     next.addEventListener("error", () => {
-      if (ws === next) handlers.onError("Błąd transportu WebSocket.");
+      if (ws === next) handlers.onError(t("Błąd transportu WebSocket.", "WebSocket transport error."));
     });
     return true;
   }
   async function request(path, options = {}) {
-    if (!ready()) throw new Error("Połącz z bramą przed przygotowaniem zadania.");
+    if (!ready()) throw new Error(t("Połącz z bramą przed przygotowaniem zadania.", "Connect to the gateway before preparing a job."));
     const url = new URL(path, window.location.href);
-    if (url.origin !== window.location.origin) throw new Error("Niedozwolony adres bramy.");
+    if (url.origin !== window.location.origin) throw new Error(t("Niedozwolony adres bramy.", "Gateway address not allowed."));
     const headers = new Headers(options.headers);
     headers.set("X-Linumert-Token", token);
     return fetch(url.href, { ...options, headers, cache: "no-store" });
