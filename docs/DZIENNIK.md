@@ -2250,3 +2250,8 @@ Model-Author: Claude. Kod 603Fh z `lrt-net.0.axis.N.error-code` wybiera alarm ka
 Model-Author: Claude. Przy `--access-db` operator nie wyśle w MDI `G10`, `G92`,
 `G28.1/G30.1`, `G38`, `G43.1`, `M61`, `#…`, wywołań `o<…>` ani numerów G/M z wyrażeniem.
 Programy NC nadal mogą zmieniać offsety; polityka NC pozostaje otwarta.
+
+## 033 — Sonda płytkowa na LinuxCNC · 2026-12-10 · Claude
+
+Model-Author: Claude. `tests/test_probe_plate_linuxcnc.py`: `probe.type plate` na
+wygenerowanym Plant, styk nad płytką i brak styku obok, PASS. NIEZWERYFIKOWANE NA SPRZĘCIE.
