@@ -234,7 +234,7 @@ export function createJobs(request, language) {
       if (available) {
         render($("jobContext"), "Aktywna maszyna: " + context.machine + " · Baza narzędzi: " + context.tools,
           "Active machine: " + context.machine + " · Tool database: " + context.tools);
-      } else render($("jobContext"), context.reason, context.reason);
+      } else render($("jobContext"), context.reason, context.reason_en ?? context.reason);
       const selected = $("jobSource").value;
       const empty = new Option("", "");
       render(empty, "— wybierz program —", "— select a program —");
