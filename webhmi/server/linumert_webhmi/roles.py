@@ -22,6 +22,7 @@ from linumert.access import (
 )
 
 OFFSET_ROLE_REQUIRED = "Zmiana offsetu detalu wymaga roli technologa."
+OFFSET_ROLE_REQUIRED_EN = "Changing a work offset requires the technologist role."
 
 
 # Słowa MDI zmieniające offsety, długość lub numer narzędzia, parametry albo sondujące. Wywołania

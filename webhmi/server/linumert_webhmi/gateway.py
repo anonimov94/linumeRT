@@ -288,9 +288,11 @@ class Gateway:
             if getattr(self.backend, "read_only", False):
                 return self.backend.report
             if not self._instance or not self._instance.run:
-                raise CommandError("Brak zapisanego przebiegu zadania")
+                raise CommandError("Brak zapisanego przebiegu zadania",
+                    "No recorded job run")
             if self._instance.run.active:
-                raise CommandError("Raport dostępny po zakończeniu lub przerwaniu zadania")
+                raise CommandError("Raport dostępny po zakończeniu lub przerwaniu zadania",
+                    "The report is available after the job finishes or is interrupted")
             run, execution = self._instance.run.path, self._instance.root / "evidence"
         return job_report.build(run, execution)  # file I/O outside the HMI poll lock
 
@@ -298,7 +300,9 @@ class Gateway:
     def _acknowledge_estop(self) -> None:
         if self._hal is None:
             raise CommandError("podwójny Reset: brama bez pinów HAL (--hal) nie potwierdza "
-                               "E-STOP; reset zatrzasku poza bramą")
+                               "E-STOP; reset zatrzasku poza bramą",
+                "double Reset: a gateway without HAL pins (--hal) does not acknowledge "
+                "E-STOP; reset the latch outside the gateway")
         if self._state.get("task_state") != "estop":
             return  # nie ma czego potwierdzać; pojedynczy Reset alarmów niżej
         now = self._clock()
@@ -353,15 +357,18 @@ class Gateway:
         """Wykonuje polecenie; ``CommandError`` z komunikatem dla operatora przy odmowie."""
         with self._lock:
             if getattr(self.backend, "read_only", False):
-                raise CommandError("Przeglądanie raportów offline; sterowanie niedostępne")
+                raise CommandError("Przeglądanie raportów offline; sterowanie niedostępne",
+                    "Offline report review; control is unavailable")
             stop = command.cmd in STOP_COMMANDS or (command.cmd == "jog" and command.speed == 0.0)
             if not stop and not self._limiter.allow():
-                raise CommandError("zbyt wiele poleceń na sekundę")
+                raise CommandError("zbyt wiele poleceń na sekundę",
+                    "too many commands per second")
             self.touch(session)
             self._dispatch(command, session)
             if stop and self._jog_retry:
                 raise CommandError("zatrzymanie jogu niepotwierdzone przez LinuxCNC; "
-                                   "brama ponawia je automatycznie")
+                                   "brama ponawia je automatycznie",
+                    "LinuxCNC has not confirmed the jog stop; the gateway retries it automatically")
 
     def _with_tool_data(self, pending: dict | None) -> dict | None:
         if not pending or not self._tool_info or not pending["tool"]:
@@ -373,14 +380,17 @@ class Gateway:
     def _resolve_toolchange(self, command: Command, session: str) -> None:
         confirm = command.cmd == "tool_confirm"
         if not self._toolchange:
-            raise CommandError("Ręczna zmiana narzędzia jest niedostępna")
+            raise CommandError("Ręczna zmiana narzędzia jest niedostępna",
+                "Manual tool change is unavailable")
         self.step()
         if (not self._state.get("heartbeat") or self._state.get("task_state") != "on"
                 or (confirm and self._state.get("drive_fault_axes"))):
-            raise CommandError("Ręczna zmiana narzędzia jest niedostępna")
+            raise CommandError("Ręczna zmiana narzędzia jest niedostępna",
+                "Manual tool change is unavailable")
         tool = self._toolchange.resolve(command.tool_request_id, self._clock(), confirm=confirm)
         if tool is None:
-            raise CommandError("Żądanie ręcznej zmiany narzędzia wygasło")
+            raise CommandError("Żądanie ręcznej zmiany narzędzia wygasło",
+                "The manual tool change request has expired")
         if not confirm:
             self._dispatch(Command(cmd="stop"), session)
             self._alarms.raise_alarm("W-2130", tool=tool)
@@ -399,7 +409,8 @@ class Gateway:
         if name in ("run", "resume"):
             faults = self._drive_fault_axes()
             if faults:
-                raise CommandError("Aktywna awaria napędu: " + ", ".join(faults))
+                raise CommandError("Aktywna awaria napędu: " + ", ".join(faults),
+                    "Active drive fault: " + ", ".join(faults))
         if self._instance is not None:
             if name in ("run", "resume"):
                 try:
@@ -423,7 +434,8 @@ class Gateway:
                         raise ValueError("Wznowienie zablokowane: "
                                          "zmieniony stan lub brak gotowości")
                 except (OSError, ValueError) as error:
-                    raise CommandError(str(error)) from None
+                    raise CommandError(str(error),
+                        f"Job command refused: {error}") from None
             self._instance.command(name)
         if name == "estop":
             self._stop_all_jog()
@@ -441,14 +453,16 @@ class Gateway:
                 self._cancel_estop_reset()
         elif name == "mode":
             if c.mode is None:
-                raise CommandError("tryb: brak parametru mode")
+                raise CommandError("tryb: brak parametru mode",
+                    "mode: missing mode parameter")
             self._stop_all_jog()
             b.set_mode(Mode(c.mode))
         elif name == "home":
             b.home(c.axis)
         elif name == "mdi":
             if c.text is None:
-                raise CommandError("MDI: brak tekstu")
+                raise CommandError("MDI: brak tekstu",
+                    "MDI: missing text")
             b.mdi(c.text)
         elif name == "run":
             try:
@@ -477,44 +491,55 @@ class Gateway:
                 self._cancel_estop_reset()
         elif name == "override":
             if c.feed is None and c.rapid is None and c.spindle is None:
-                raise CommandError("override: podaj feed, rapid lub spindle")
+                raise CommandError("override: podaj feed, rapid lub spindle",
+                    "override: give feed, rapid, or spindle")
             b.set_override(c.feed, c.rapid, c.spindle)
         elif name == "jog":
             if c.axis is None or c.speed is None:
-                raise CommandError("jog: wymagane axis i speed")
+                raise CommandError("jog: wymagane axis i speed",
+                    "jog: axis and speed required")
             if c.speed != 0.0 and self._jog_retry:
                 self._retry_stops()
                 if self._jog_retry:  # stary stop niepotwierdzony: nie startujemy nowego ruchu
-                    raise CommandError("jog zablokowany: poprzednie zatrzymanie niepotwierdzone")
+                    raise CommandError("jog zablokowany: poprzednie zatrzymanie niepotwierdzone",
+                        "jog blocked: the previous stop is not confirmed")
             owner = self._jog.get(c.axis, (session, 0.0))[0]
             if c.speed == 0.0:
                 self._stop_axis(c.axis)
             elif c.axis in self._increment_axes:
-                raise CommandError("jog: najpierw zatrzymaj poprzedni ruch przyrostowy")
+                raise CommandError("jog: najpierw zatrzymaj poprzedni ruch przyrostowy",
+                    "jog: stop the previous incremental move first")
             elif owner != session:
-                raise CommandError(f"jog osi {c.axis} trwa w innej sesji")
+                raise CommandError(f"jog osi {c.axis} trwa w innej sesji",
+                    f"jog of axis {c.axis} is running in another session")
             else:
                 b.jog(c.axis, c.speed)
                 self._jog[c.axis] = (session, self._clock() + self._hold)
         elif name == "jog_increment":
             if c.axis is None or c.speed is None or c.speed == 0 or c.distance is None:
-                raise CommandError("jog przyrostowy: wymagane axis, niezerowa speed i distance")
+                raise CommandError("jog przyrostowy: wymagane axis, niezerowa speed i distance",
+                    "incremental jog: axis, non-zero speed, and distance required")
             if self._jog_retry:
                 self._retry_stops()
                 if self._jog_retry:
-                    raise CommandError("jog zablokowany: poprzednie zatrzymanie niepotwierdzone")
+                    raise CommandError("jog zablokowany: poprzednie zatrzymanie niepotwierdzone",
+                        "jog blocked: the previous stop is not confirmed")
             if c.axis in self._jog:
-                raise CommandError("jog: najpierw zatrzymaj poprzedni ruch osi")
+                raise CommandError("jog: najpierw zatrzymaj poprzedni ruch osi",
+                    "jog: stop the previous axis motion first")
             if self._state.get("gateway_error"):
-                raise CommandError("jog: brak wiarygodnego stanu maszyny")
+                raise CommandError("jog: brak wiarygodnego stanu maszyny",
+                    "jog: no reliable machine state")
             b.jog_increment(c.axis, c.speed, c.distance)
             self._increment_axes.add(c.axis)
             self._jog[c.axis] = (session, self._clock() + self._hold)
         elif name == "jog_keepalive":
             if c.axis not in self._increment_axes:
-                raise CommandError("jog: brak aktywnego ruchu przyrostowego")
+                raise CommandError("jog: brak aktywnego ruchu przyrostowego",
+                    "jog: no active incremental move")
             if self._jog[c.axis][0] != session:
-                raise CommandError("jog osi trwa w innej sesji")
+                raise CommandError("jog osi trwa w innej sesji",
+                    "axis jog is running in another session")
             self._jog[c.axis] = (session, self._clock() + self._hold)
         elif name == "jog_stop":
             if c.axis is None:
@@ -523,26 +548,34 @@ class Gateway:
                 self._stop_axis(c.axis)
         elif name == "work_zero":
             if self._jog_retry:
-                raise CommandError("zero detalu: niepotwierdzone zatrzymanie JOG")
+                raise CommandError("zero detalu: niepotwierdzone zatrzymanie JOG",
+                    "work zero: jog stop not confirmed")
             if self._jog:
-                raise CommandError("zero detalu: najpierw zatrzymaj JOG")
+                raise CommandError("zero detalu: najpierw zatrzymaj JOG",
+                    "work zero: stop the jog first")
             b.work_zero(c.axis)
         elif name == "open":
             if c.name is None:
-                raise CommandError("program: brak nazwy pliku")
+                raise CommandError("program: brak nazwy pliku",
+                    "program: missing file name")
             self._stop_all_jog()
             if self._jog_retry:
-                raise CommandError("program: niepotwierdzone zatrzymanie JOG")
+                raise CommandError("program: niepotwierdzone zatrzymanie JOG",
+                    "program: jog stop not confirmed")
             b.open_program(c.name)
         elif name == "probe":
             if c.axis not in ("X", "Y", "Z") or c.direction is None:
-                raise CommandError("sonda: wymagane axis X/Y/Z i direction ±1")
+                raise CommandError("sonda: wymagane axis X/Y/Z i direction ±1",
+                    "probe: axis X/Y/Z and direction ±1 required")
             if c.probe_distance is None or c.probe_value is None:
-                raise CommandError("sonda: wymagane probe_distance i probe_value")
+                raise CommandError("sonda: wymagane probe_distance i probe_value",
+                    "probe: probe_distance and probe_value required")
             if self._jog_retry:
-                raise CommandError("sonda: niepotwierdzone zatrzymanie JOG")
+                raise CommandError("sonda: niepotwierdzone zatrzymanie JOG",
+                    "probe: jog stop not confirmed")
             if self._jog:
-                raise CommandError("sonda: najpierw zatrzymaj JOG")
+                raise CommandError("sonda: najpierw zatrzymaj JOG",
+                    "probe: stop the jog first")
             b.probe(c.axis, c.direction, c.probe_distance, PROBE_FEED_MM_MIN, c.probe_value,
                     PROBE_RETRACT_MM)
         elif name == "reset":

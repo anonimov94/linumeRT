@@ -611,7 +611,7 @@
       "status": "partial",
       "progress": "Katalog EN/PL prototypu skórek istnieje. Mechanizm .ts/translate() z sesji 007 gotowy (Claude, 2026-10-24). 2026-11-29 Codex: PR250–254 na main. Chrome/Plant potwierdza PL/EN kontrolek, M6/Reset, alarmów, łącza i diagnostyki. PR255: lokalizacja raportu, lokalna próba PL → EN → PL z zapisem Plant, zachowana oś Y, geometria wykresu i bajty pobranego JSON. Wynik integracji w kontrolach PR. 2026-11-30 Codex: #260 na main. Odczyt pozycji i FERR mm/cal w PL/EN, osie obrotowe w stopniach, zachowana jednostka JOG. Chrome/Plant, CI i powtórka pełnego RIP PASS po przywróceniu podpowiedzi FERR. 2026-11-30 Codex: #267–269 rozszerzają PL/EN zerowania, sondy, JOG, telemetrii i listy plików NC. Chrome/Plant potwierdza zachowanie parametrów sondy, przyrost JOG z klawiatury oraz zachowanie wybranego pliku przy zmianie języka. 2026-12-10 Claude: klient WebHMI ma parę PL/EN dla napisów strony i skryptów oraz test kompletności tests/test_webhmi_i18n.py.",
       "remaining": [
-        "Teksty z serwera (powody instancji zadania, wyniki kontroli, problemy raportu) i wpisy dziennika sprzed zmiany języka pozostają po polsku; dług 007."
+        "Teksty z serwera (odpowiedzi REST, szczegóły odmowy zadania, powody instancji zadania, wyniki kontroli, problemy raportu) i wpisy dziennika sprzed zmiany języka pozostają po polsku; dług 007. Odmowy poleceń WebSocket mają wersję angielską."
       ],
       "evidence": [
         "docs/DZIENNIK.md",
