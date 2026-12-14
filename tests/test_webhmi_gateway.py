@@ -476,3 +476,16 @@ def test_no_vfd_alarm_without_vfd_or_with_healthy_link(ok):
         gateway.step()
         now[0] += 10
     assert "E-4100" not in [a["code"] for a in gateway.snapshot()[1]["alarms"]]
+
+
+@pytest.mark.parametrize(("enable", "ok", "expected"), [
+    (False, False, None), (True, False, False), (True, True, True)])
+def test_vfd_link_is_judged_only_while_hy_vfd_is_enabled(monkeypatch, enable, ok, expected):
+    import sys
+    from types import SimpleNamespace
+
+    from linumert_webhmi.backend import LinuxCNCBackend
+
+    pins = {"vfd.enable": enable, "vfd.hycomm-ok": ok}
+    monkeypatch.setitem(sys.modules, "hal", SimpleNamespace(get_value=pins.__getitem__))
+    assert LinuxCNCBackend.vfd_comm_ok(None) is expected

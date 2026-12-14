@@ -57,8 +57,16 @@ gateway = Gateway(backend, hal_pins=pins)
 gateway.start()
 out = {}
 try:
+    # hy_vfd milczy do włączenia maszyny: przed tym nie wolno zgłosić E-4100.
+    time.sleep(5.0)
+    out["off"] = codes()
+    cnc, stat = linuxcnc.command(), linuxcnc.stat()
+    for state in (linuxcnc.STATE_ESTOP_RESET, linuxcnc.STATE_ON):
+        cnc.state(state)
+        cnc.wait_complete()
+        assert wait(lambda: stat.poll() or stat.task_state == state, 10), state
     out["linked"] = wait(lambda: backend.vfd_comm_ok() is True, 20)
-    time.sleep(2.0)
+    time.sleep(5.0)
     out["before"] = codes()
     with httpx.Client(base_url=f"http://127.0.0.1:{PANEL_PORT}", trust_env=False) as plant:
         plant.post("/api/faults/vfd_loss", json={}).raise_for_status()
@@ -127,5 +135,6 @@ def test_webhmi_reports_vfd_comm_loss(tmp_path):
     line = next((x for x in run.stdout.splitlines() if x.startswith("RESULT ")), None)
     assert line, run.stdout + run.stderr
     result = json.loads(line[len("RESULT "):])
+    assert "E-4100" not in result["off"], result
     assert result["linked"] and "E-4100" not in result["before"], result
     assert result["alarm"] and result["restored"], result
