@@ -50,7 +50,7 @@ HEARTBEAT_S = 1.0  # tyle życia przeglądarki uznajemy za "ekran żyje"
 ESTOP_RESET_DELAY_S = 0.3  # po impulsie ack, jak ekran Qt (zatrzask zdąży się ustawić)
 ALARM_RESET_DELAY_S = 0.7  # po ESTOP_RESET: pojedynczy Reset alarmów (ekran Qt: 700 ms)
 PROGRAMS_S = 2.0  # odświeżanie listy programów
-VFD_LOSS_S = 1.0  # tak długo hy_vfd musi zgłaszać brak łączności, zanim powstanie E-4100
+VFD_LOSS_S = 3.0  # tak długo hy_vfd musi zgłaszać brak łączności, zanim powstanie E-4100
 MAX_ALARMS = 20  # tyle aktywnych alarmów idzie do przeglądarki (najnowsze)
 
 
