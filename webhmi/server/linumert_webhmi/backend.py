@@ -35,40 +35,55 @@ DEFAULT_PROGRAMS = Path("~/linuxcnc/nc_files")  # CLAUDE.md §9; INI ma pierwsze
 
 
 class CommandError(Exception):
-    """Polecenie odrzucone przez maszynę lub bramę; ``str(error)`` trafia do operatora."""
+    """Polecenie odrzucone przez maszynę lub bramę.
+
+    ``str(error)`` to tekst polski dla operatora, ``message_en`` jego wersja angielska.
+    """
+
+    def __init__(self, message: str, message_en: str | None = None):
+        super().__init__(message)
+        self.message_en = message_en
 
 
 def _increment_target(snap: MachineSnapshot, axis: str, speed: float,
                       distance: float, scale: float = 1.0) -> float:
     if (snap.task_state.value != "on" or snap.mode is not Mode.MANUAL
             or snap.interp_state.value != "idle" or not snap.all_homed):
-        raise CommandError("jog przyrostowy: wymagane ON, MANUAL, bez ruchu i bazowanie")
+        raise CommandError("jog przyrostowy: wymagane ON, MANUAL, bez ruchu i bazowanie",
+            "incremental jog: requires ON, MANUAL, no motion, and homing")
     if (not math.isfinite(speed) or not 0 < abs(speed) <= 50
             or not math.isfinite(distance) or not 0 < distance <= 1):
-        raise CommandError("jog przyrostowy: niepoprawna prędkość lub droga")
+        raise CommandError("jog przyrostowy: niepoprawna prędkość lub droga",
+            "incremental jog: invalid speed or distance")
     row = next((a for a in snap.axes if a.name == axis.upper()), None)
     if row is None:
-        raise CommandError("jog przyrostowy: nieznana oś")
+        raise CommandError("jog przyrostowy: nieznana oś",
+            "incremental jog: unknown axis")
     target = row.position + math.copysign(distance * scale, speed)
     if row.limit_hit or not row.soft_min <= target <= row.soft_max:
-        raise CommandError("jog przyrostowy: limit osi")
+        raise CommandError("jog przyrostowy: limit osi",
+            "incremental jog: axis limit")
     return target
 
 
-def _ready_for_setup(snap: MachineSnapshot, what: str) -> None:
+def _ready_for_setup(snap: MachineSnapshot, what: str, what_en: str) -> None:
     """Zero detalu i wczytanie programu: ON, bez ruchu, wszystkie osie zbazowane."""
     if snap.task_state.value != "on":
-        raise CommandError(f"{what}: maszyna nie jest w stanie ON")
+        raise CommandError(f"{what}: maszyna nie jest w stanie ON",
+            f"{what_en}: the machine is not ON")
     if snap.interp_state.value != "idle":
-        raise CommandError(f"{what}: wymagany brak ruchu (interpreter IDLE)")
+        raise CommandError(f"{what}: wymagany brak ruchu (interpreter IDLE)",
+            f"{what_en}: no motion allowed (interpreter must be IDLE)")
     if not snap.all_homed:
-        raise CommandError(f"{what}: wymagane bazowanie wszystkich osi")
+        raise CommandError(f"{what}: wymagane bazowanie wszystkich osi",
+            f"{what_en}: all axes must be homed")
 
 
 def _probe_offset(snap: MachineSnapshot) -> str:
     """Aktywny układ detalu dla G10 L20 P w makrze sondy (G54..G59.3)."""
     if snap.work_offset_name not in WORK_OFFSETS:
-        raise CommandError(f"sonda: nieobsługiwany układ {snap.work_offset_name!r}")
+        raise CommandError(f"sonda: nieobsługiwany układ {snap.work_offset_name!r}",
+            f"probe: unsupported work offset {snap.work_offset_name!r}")
     return snap.work_offset_name
 
 
@@ -77,7 +92,8 @@ def _zero_axes(snap: MachineSnapshot, axis: str | None) -> tuple[str, ...]:
     if axis is None:
         return tuple(n for n in names if n in "XYZ")
     if axis.upper() not in names:
-        raise CommandError(f"zero detalu: nieznana oś {axis!r}")
+        raise CommandError(f"zero detalu: nieznana oś {axis!r}",
+            f"work zero: unknown axis {axis!r}")
     return (axis.upper(),)
 
 
@@ -96,9 +112,11 @@ def list_programs(directory: Path | None) -> tuple[str, ...]:
 def program_path(directory: Path | None, name: str) -> Path:
     """Ścieżka programu z katalogu programów; nazwa spoza listy jest odrzucana."""
     if directory is None:
-        raise CommandError("program: brak katalogu programów ([DISPLAY]PROGRAM_PREFIX)")
+        raise CommandError("program: brak katalogu programów ([DISPLAY]PROGRAM_PREFIX)",
+            "program: no program directory ([DISPLAY]PROGRAM_PREFIX)")
     if name not in list_programs(directory):
-        raise CommandError(f"program: brak pliku {name!r} w katalogu programów")
+        raise CommandError(f"program: brak pliku {name!r} w katalogu programów",
+            f"program: file {name!r} not found in the program directory")
     return Path(directory) / name
 
 
@@ -179,7 +197,8 @@ class FakeBackend:
         if not ok:
             errors = self.machine.snapshot().errors
             self.machine.clear_errors()
-            raise CommandError(errors[-1] if errors else "polecenie odrzucone")
+            raise CommandError(errors[-1] if errors else "polecenie odrzucone",
+                errors[-1] if errors else "command refused")
 
     def snapshot(self) -> MachineSnapshot:
         # Jak kanał błędów LinuxCNC: każdy komunikat trafia do jednej migawki.
@@ -243,9 +262,10 @@ class FakeBackend:
 
     def work_zero(self, axis: str | None) -> None:
         snap = self.machine.snapshot()
-        _ready_for_setup(snap, "zero detalu")
+        _ready_for_setup(snap, "zero detalu", "work zero")
         if snap.mode is not Mode.MANUAL:
-            raise CommandError("zero detalu: wymagany tryb MANUAL")
+            raise CommandError("zero detalu: wymagany tryb MANUAL",
+                "work zero: MANUAL mode required")
         positions = {a.name: a.position for a in snap.axes}
         self.machine.set_work_offset(snap.work_offset_name, **{
             name: positions[name] for name in _zero_axes(snap, axis)})
@@ -253,20 +273,22 @@ class FakeBackend:
     def probe(self, axis: str, direction: int, distance: float, feed: float, value: float,
               retract: float) -> None:
         snap = self.machine.snapshot()
-        _ready_for_setup(snap, "sonda")
+        _ready_for_setup(snap, "sonda", "probe")
         _probe_offset(snap)
-        raise CommandError("sonda: atrapa nie ma wejścia sondy (tylko LinuxCNC)")
+        raise CommandError("sonda: atrapa nie ma wejścia sondy (tylko LinuxCNC)",
+            "probe: the dummy backend has no probe input (LinuxCNC only)")
 
     def programs(self) -> tuple[str, ...]:
         return list_programs(self.programs_dir)
 
     def open_program(self, name: str) -> None:
-        _ready_for_setup(self.machine.snapshot(), "wczytanie programu")
+        _ready_for_setup(self.machine.snapshot(), "wczytanie programu", "program load")
         path = program_path(self.programs_dir, name)
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except (OSError, UnicodeDecodeError) as error:
-            raise CommandError(f"program: nie można odczytać {name!r}") from error
+            raise CommandError(f"program: nie można odczytać {name!r}",
+                f"program: cannot read {name!r}") from error
         self._need(self.machine.load_program(lines, str(path)))
 
 
@@ -307,10 +329,12 @@ class LinuxCNCBackend:
         names = self._joint_axes()
         letter = axis.upper()
         if letter not in names:
-            raise CommandError(f"nieznana oś {axis!r}")
+            raise CommandError(f"nieznana oś {axis!r}",
+                f"unknown axis {axis!r}")
         joints = self._reader.joint_map(names)
         if len(names) > 1 and all(joints[name] == joints[letter] for name in names):
-            raise CommandError("INI bez [JOINT_n]AXIS: nie wiadomo, które jointy należą do osi")
+            raise CommandError("INI bez [JOINT_n]AXIS: nie wiadomo, które jointy należą do osi",
+                "INI without [JOINT_n]AXIS: cannot tell which joints belong to the axis")
         return joints[letter]
 
     def _jog_target(self, axis: str) -> tuple[bool, int]:
@@ -323,7 +347,8 @@ class LinuxCNCBackend:
             return False, AXIS_LETTERS.index(axis.upper())
         if len(joints) == 1:
             return True, joints[0]
-        raise CommandError(f"jog osi portalowej {axis.upper()} wymaga bazowania")
+        raise CommandError(f"jog osi portalowej {axis.upper()} wymaga bazowania",
+            f"jog of gantry axis {axis.upper()} requires homing")
 
     def _send_jog(self, joint_mode: bool, jog_type: Any, number: int, *values: float) -> None:
         cmd = self._cmd()
@@ -335,9 +360,11 @@ class LinuxCNCBackend:
     def _wait(self, cmd: Any) -> None:
         result = cmd.wait_complete(self.WAIT_TIMEOUT_S)
         if result == -1:
-            raise CommandError("LinuxCNC nie potwierdził polecenia w 2 s")
+            raise CommandError("LinuxCNC nie potwierdził polecenia w 2 s",
+                "LinuxCNC did not acknowledge the command within 2 s")
         if result == getattr(self._lc(), "RCS_ERROR", object()):
-            raise CommandError("LinuxCNC odrzucił polecenie (RCS_ERROR)")
+            raise CommandError("LinuxCNC odrzucił polecenie (RCS_ERROR)",
+                "LinuxCNC rejected the command (RCS_ERROR)")
 
     def tick(self) -> None:  # stan LinuxCNC płynie sam
         return None
@@ -438,7 +465,8 @@ class LinuxCNCBackend:
     def power_on(self) -> None:
         lc, cmd = self._lc(), self._cmd()
         if self._recent().task_state.value not in ("estop_reset", "off"):
-            raise CommandError("zasilanie: najpierw reset E-STOP (zatrzask sprzętowy)")
+            raise CommandError("zasilanie: najpierw reset E-STOP (zatrzask sprzętowy)",
+                "power: reset E-STOP first (hardware latch)")
         cmd.state(lc.STATE_ON)
 
     def power_off(self) -> None:
@@ -492,7 +520,8 @@ class LinuxCNCBackend:
                     and stat.task_mode == lc.MODE_AUTO and stat.interp_state == wanted):
                 return
             time.sleep(.005)
-        raise CommandError("Sterowanie nie potwierdziło świeżego stanu zadania w 2 s")
+        raise CommandError("Sterowanie nie potwierdziło świeżego stanu zadania w 2 s",
+            "The control did not confirm a fresh task state within 2 s")
 
     def run_confirmed(self, from_line):
         self._cmd().auto(self._lc().AUTO_RUN, from_line)
@@ -518,7 +547,8 @@ class LinuxCNCBackend:
 
     def jog(self, axis: str, speed: float) -> None:
         if self._recent().mode is not Mode.MANUAL:
-            raise CommandError("jog: wymagany tryb MANUAL")
+            raise CommandError("jog: wymagany tryb MANUAL",
+                "jog: MANUAL mode required")
         # Jog przegubu (jjogmode=True): nie wymaga trybu teleop; wyjątek to oś portalu.
         # command.jog takes machine units/SECOND (AXIS get_jog_speed), not per minute.
         joint_mode, number = self._jog_target(axis)
@@ -526,7 +556,8 @@ class LinuxCNCBackend:
         if axis.upper() not in "ABC":
             units = self._linear_units
             if units is None or not math.isfinite(units) or units <= 0:
-                raise CommandError("jog: brak poprawnej skali jednostek maszyny")
+                raise CommandError("jog: brak poprawnej skali jednostek maszyny",
+                    "jog: no valid machine unit scale")
             velocity *= units  # API mm/s -> native units/s; angular axes use degrees/s.
         self._send_jog(joint_mode, self._lc().JOG_CONTINUOUS, number, velocity)
 
@@ -548,13 +579,15 @@ class LinuxCNCBackend:
 
     def jog_increment(self, axis: str, speed: float, distance: float) -> None:
         if self._recent().mode is not Mode.MANUAL:
-            raise CommandError("jog: wymagany tryb MANUAL")
+            raise CommandError("jog: wymagany tryb MANUAL",
+                "jog: MANUAL mode required")
         joint_mode, number = self._jog_target(axis)
         scale = 1.0
         if axis.upper() not in "ABC":
             units = self._linear_units
             if units is None or not math.isfinite(units) or units <= 0:
-                raise CommandError("jog: brak poprawnej skali jednostek maszyny")
+                raise CommandError("jog: brak poprawnej skali jednostek maszyny",
+                    "jog: no valid machine unit scale")
             scale = units
         _increment_target(self._recent(), axis, speed, distance, scale)
         self._send_jog(joint_mode, self._lc().JOG_INCREMENT, number, speed * scale,
@@ -569,15 +602,17 @@ class LinuxCNCBackend:
             if stat.interp_state == lc.INTERP_IDLE:
                 return
             if time.monotonic() >= deadline:
-                raise CommandError("LinuxCNC nie zakończył polecenia MDI w 2 s")
+                raise CommandError("LinuxCNC nie zakończył polecenia MDI w 2 s",
+                    "LinuxCNC did not finish the MDI command within 2 s")
             time.sleep(0.01)
 
     def work_zero(self, axis: str | None) -> None:
         """Bieżąca pozycja staje się zerem aktywnego układu detalu (G10 L20 P0)."""
         snap = self._recent()
-        _ready_for_setup(snap, "zero detalu")
+        _ready_for_setup(snap, "zero detalu", "work zero")
         if snap.mode is not Mode.MANUAL:
-            raise CommandError("zero detalu: wymagany tryb MANUAL")
+            raise CommandError("zero detalu: wymagany tryb MANUAL",
+                "work zero: MANUAL mode required")
         words = " ".join(f"{name}0" for name in _zero_axes(snap, axis))
         lc, cmd = self._lc(), self._cmd()
         cmd.mode(lc.MODE_MDI)
@@ -606,14 +641,14 @@ class LinuxCNCBackend:
     def probe(self, axis: str, direction: int, distance: float, feed: float, value: float,
               retract: float) -> None:
         snap = self._recent()
-        _ready_for_setup(snap, "sonda")
+        _ready_for_setup(snap, "sonda", "probe")
         self.mdi(probe_call(axis, direction, distance, feed, _probe_offset(snap), value, retract))
 
     def programs(self) -> tuple[str, ...]:
         return list_programs(self._program_dir())
 
     def open_program(self, name: str) -> None:
-        _ready_for_setup(self._recent(), "wczytanie programu")
+        _ready_for_setup(self._recent(), "wczytanie programu", "program load")
         path = program_path(self._program_dir(), name)
         lc, cmd = self._lc(), self._cmd()
         cmd.mode(lc.MODE_AUTO)

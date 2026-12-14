@@ -309,14 +309,16 @@ const connection = createConnection({
   },
   onReply(reply, command, latencyMs) {
     const cmd = command ?? "id=" + String(reply.id ?? "?");
+    const refusal = reply.type === "error" && reply.message != null
+      ? language.text(String(reply.message), String(reply.message_en ?? reply.message)) : null;
     journal.add(reply.type === "error" ? "alarm" : "info", language.text("POLECENIE", "COMMAND"),
       (reply.type === "error" ? "ERROR " : "ACK ") + cmd + " (#" + String(reply.id ?? "?") +
       ")" + (Number.isFinite(latencyMs) ? " " + Math.round(latencyMs) + " ms" : "") +
-      (reply.type === "error" ? ": " + String(reply.message ?? language.text("błąd", "error")) : ""));
+      (reply.type === "error" ? ": " + (refusal ?? language.text("błąd", "error")) : ""));
     if (reply.type === "ack" && Number.isFinite(latencyMs)) lastAckMs = latencyMs;
     if (reply.type === "error") {
       const message = language.text("ODRZUCONO [", "REJECTED [") + (command ?? reply.id ?? "?") + "]: " +
-        String(reply.message ?? language.text("Nieznany błąd", "Unknown error"));
+        (refusal ?? language.text("Nieznany błąd", "Unknown error"));
       result(message, "error");
       banner(message);
       if (jog.isActive()) jog.stop(language.text("Odmowa bramy", "Gateway refusal"));

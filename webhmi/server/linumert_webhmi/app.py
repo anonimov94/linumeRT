@@ -33,7 +33,12 @@ from pydantic import ValidationError
 from .backend import CommandError
 from .gateway import Gateway
 from .jobs import register_jobs
-from .roles import OFFSET_ROLE_REQUIRED, WebRoles, offset_role_required
+from .roles import (
+    OFFSET_ROLE_REQUIRED,
+    OFFSET_ROLE_REQUIRED_EN,
+    WebRoles,
+    offset_role_required,
+)
 from .schema import SCHEMA_VERSION, Command
 
 PUSH_HZ = 30.0
@@ -228,7 +233,8 @@ async def _serve(socket: WebSocket, gateway: Gateway, session: str,
         while True:
             text = await socket.receive_text()
             if len(text) > MAX_MESSAGE_BYTES:
-                await socket.send_json({"type": "error", "message": "wiadomość za duża"})
+                await socket.send_json({"type": "error", "message": "wiadomość za duża",
+                                        "message_en": "message too large"})
                 continue
             msg_id = None
             try:
@@ -250,17 +256,21 @@ async def _serve(socket: WebSocket, gateway: Gateway, session: str,
                 active_role = "operator" if role_task is not None and not role_task.done() else role
                 if roles is not None and offset_role_required(
                         command.cmd, active_role, command.text or ""):
-                    raise CommandError(OFFSET_ROLE_REQUIRED)
+                    raise CommandError(OFFSET_ROLE_REQUIRED,
+                        OFFSET_ROLE_REQUIRED_EN)
                 await asyncio.to_thread(gateway.execute, command, session)
                 await socket.send_json({"type": "ack", "id": msg_id})
             except (ValueError, ValidationError) as error:
                 await socket.send_json({"type": "error", "id": msg_id,
-                                        "message": f"niepoprawne polecenie: {error}"[:300]})
+                                        "message": f"niepoprawne polecenie: {error}"[:300],
+                                        "message_en": f"invalid command: {error}"[:300]})
             except CommandError as error:
-                await socket.send_json({"type": "error", "id": msg_id, "message": str(error)})
+                await socket.send_json({"type": "error", "id": msg_id, "message": str(error),
+                                        "message_en": error.message_en})
             except Exception:  # noqa: BLE001 - jedno złe polecenie nie zrywa sesji
                 await socket.send_json({"type": "error", "id": msg_id,
-                                        "message": "błąd wewnętrzny bramy"})
+                                        "message": "błąd wewnętrzny bramy",
+                                        "message_en": "internal gateway error"})
     finally:
         task.cancel()
         if role_task is not None:
