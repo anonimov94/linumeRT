@@ -50,6 +50,7 @@ HEARTBEAT_S = 1.0  # tyle życia przeglądarki uznajemy za "ekran żyje"
 ESTOP_RESET_DELAY_S = 0.3  # po impulsie ack, jak ekran Qt (zatrzask zdąży się ustawić)
 ALARM_RESET_DELAY_S = 0.7  # po ESTOP_RESET: pojedynczy Reset alarmów (ekran Qt: 700 ms)
 PROGRAMS_S = 2.0  # odświeżanie listy programów
+VFD_LOSS_S = 1.0  # tak długo hy_vfd musi zgłaszać brak łączności, zanim powstanie E-4100
 MAX_ALARMS = 20  # tyle aktywnych alarmów idzie do przeglądarki (najnowsze)
 
 
@@ -81,6 +82,7 @@ class Gateway:
         self._toolchange = getattr(hal_pins, "manual_toolchange", None)
         self._tool_info = tool_info
         self._drive_codes: dict[str, int] = {}
+        self._vfd_lost_since: float | None = None
         self._tool_data: tuple[str, dict] | None = None  # (id żądania, dane)
         self._estop_reset_at: float | None = None
         self._alarm_reset_at: float | None = None
@@ -217,6 +219,17 @@ class Gateway:
                              for axis in axes}
         return self._drive_codes
 
+    def _vfd_comm_lost(self) -> bool:
+        """Brak odpowiedzi falownika trwający co najmniej ``VFD_LOSS_S``."""
+        reader = getattr(self.backend, "vfd_comm_ok", None)
+        if self._hal is None or reader is None or reader() is not False:
+            self._vfd_lost_since = None
+            return False
+        now = self._clock()
+        if self._vfd_lost_since is None:
+            self._vfd_lost_since = now
+        return now - self._vfd_lost_since >= VFD_LOSS_S
+
     def _raise_alarms(self, snap: MachineSnapshot, drive_fault_axes: tuple[str, ...]) -> None:
         """Komunikaty LinuxCNC i trwające przyczyny (E-STOP, krańcówka) jako alarmy z katalogu."""
         for message in snap.errors:
@@ -228,6 +241,8 @@ class Gateway:
                    for a in (snap.axes if snap.all_homed else ()) if a.limit_hit]
         causes += [drive_alarm(code, axis)
                    for axis, code in self._latched_drive_codes(drive_fault_axes).items()]
+        if self._vfd_comm_lost():
+            causes.append(("E-4100", {"timeout_ms": int(VFD_LOSS_S * 1000)}))
         # Trwająca przyczyna to jedno zgłoszenie, nie jedno na obieg (licznik = wystąpienia).
         active = [(a.code, a.params) for a in self._alarms.active()]
         for code, params in causes:

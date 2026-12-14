@@ -388,7 +388,7 @@ Pozostaje: Rozliczyć opcjonalne wycofanie Z.
 
 **częściowe**. Panel alarmów i trwała historia diagnostyczna z filtrami/CSV (#68). 2026-12-10 Claude: WebHMI mapuje kod 603Fh na E-4200…E-4211/E-4003; nadprąd E-4203 PASS na LinuxCNC i Plant.
 
-Pozostaje: Alarmy VFD w WebHMI (E-4100…E-4104) i scenariusz vfd_comm_loss. Wartości uchybu, temperatury i napięcia w alarmach napędu (dziś „—”).
+Pozostaje: Alarmy VFD w WebHMI: E-4101…E-4104 (E-4100 z vfd.hycomm-ok gotowy) i scenariusz Plant vfd_comm_loss.yaml. Wartości uchybu, temperatury i napięcia w alarmach napędu (dziś „—”).
 
 Źródła: [docs/DZIENNIK.md](../DZIENNIK.md), [prompts/sesja-035.md](../../prompts/sesja-035.md).
 

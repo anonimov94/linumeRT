@@ -433,3 +433,46 @@ def test_drive_fault_uses_the_alarm_of_its_603f_code(monkeypatch):
     backend.drive_error_codes = lambda axes: {"X": 0}
     gateway.step()
     assert "E-4200" not in [a["code"] for a in gateway.snapshot()[1]["alarms"]]
+
+
+def test_vfd_comm_loss_raises_e4100_after_debounce():  # Model-Author: Claude
+    from linumert_webhmi.__main__ import _demo_machine
+    from linumert_webhmi.gateway import VFD_LOSS_S
+    from linumert_webhmi.hal_link import HalPins
+
+    now = [100.0]
+    link = [True]
+    backend = FakeBackend(_demo_machine())
+    backend.vfd_comm_ok = lambda: link[0]
+    gateway = Gateway(backend, clock=lambda: now[0], hal_pins=HalPins(lambda *a: None, 0))
+
+    def rows():
+        gateway.step()
+        return [a for a in gateway.snapshot()[1]["alarms"] if a["code"] == "E-4100"]
+
+    assert rows() == []
+    link[0] = False
+    assert rows() == []
+    link[0], now[0] = True, now[0] + VFD_LOSS_S / 2  # krótka przerwa zeruje odliczanie
+    assert rows() == []
+    link[0] = False
+    assert rows() == []
+    now[0] += VFD_LOSS_S
+    assert len(rows()) == 1
+    now[0] += 1
+    assert [a["count"] for a in rows()] == [1]
+
+
+@pytest.mark.parametrize("ok", [None, True])
+def test_no_vfd_alarm_without_vfd_or_with_healthy_link(ok):
+    from linumert_webhmi.__main__ import _demo_machine
+    from linumert_webhmi.hal_link import HalPins
+
+    now = [0.0]
+    backend = FakeBackend(_demo_machine())
+    backend.vfd_comm_ok = lambda: ok
+    gateway = Gateway(backend, clock=lambda: now[0], hal_pins=HalPins(lambda *a: None, 0))
+    for _ in range(3):
+        gateway.step()
+        now[0] += 10
+    assert "E-4100" not in [a["code"] for a in gateway.snapshot()[1]["alarms"]]
