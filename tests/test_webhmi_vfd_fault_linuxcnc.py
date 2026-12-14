@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
+import sys
 import time
 from pathlib import Path
 
@@ -116,7 +118,10 @@ def test_webhmi_reports_vfd_comm_loss(tmp_path):
                     ready = True
                     break
             assert ready, (cnc.stdout.read() if cnc.poll() is not None else "brak połączenia")
-            run = rip_run(root, f"python3 {tmp_path / 'driver.py'}", cfg, timeout=120, env=env)
+            # Interpreter testów (venv z httpx i fastapi); `linuxcnc` daje rip-environment.
+            python = shlex.quote(sys.executable)
+            run = rip_run(root, f"{python} {shlex.quote(str(tmp_path / 'driver.py'))}", cfg,
+                          timeout=120, env=env)
         finally:
             stop_linuxcnc(cnc, root, cfg)
     line = next((x for x in run.stdout.splitlines() if x.startswith("RESULT ")), None)
