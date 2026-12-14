@@ -381,6 +381,21 @@ class LinuxCNCBackend:
 
         return {axis: next((c for c in map(code, joint_map[axis]) if c), 0) for axis in axes}
 
+    def vfd_comm_ok(self) -> bool | None:
+        """Stan ``vfd.hycomm-ok``; None bez falownika RS485 albo przy wyłączonym ``vfd.enable``.
+
+        ``hy_vfd`` rozmawia z falownikiem tylko przy ``enable``; wcześniej ``hycomm-ok``
+        jest fałszywe mimo sprawnego łącza.
+        """
+        import hal  # noqa: PLC0415 - tylko z aktywnym HAL bramy
+
+        try:
+            if not hal.get_value("vfd.enable"):
+                return None
+            return bool(hal.get_value("vfd.hycomm-ok"))
+        except (AttributeError, RuntimeError, ValueError):
+            return None
+
     def binding_state(self, pins=()) -> dict:
         """Last NML pose plus subsequent tooldata read; no extra error-channel poll."""
         stat = self._reader._stat

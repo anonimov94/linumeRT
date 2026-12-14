@@ -2255,3 +2255,9 @@ Programy NC nadal mogą zmieniać offsety; polityka NC pozostaje otwarta.
 
 Model-Author: Claude. `tests/test_probe_plate_linuxcnc.py`: `probe.type plate` na
 wygenerowanym Plant, styk nad płytką i brak styku obok, PASS. NIEZWERYFIKOWANE NA SPRZĘCIE.
+
+## 035 — Utrata łączności z falownikiem · 2026-12-14 · Claude
+
+Model-Author: Claude. WebHMI z `--hal` zgłasza E-4100, gdy przy włączonym `vfd.enable` sygnał `vfd.hycomm-ok` jest fałszywy przez 3 s.
+Sam alarm; ruch i wrzeciono bez zmian. Test `tests/test_webhmi_vfd_fault_linuxcnc.py` (hy_vfd i Plant)
+do potwierdzenia w CI. Otwarte: E-4101…E-4104. NIEZWERYFIKOWANE NA SPRZĘCIE.
